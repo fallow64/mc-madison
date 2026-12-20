@@ -1,0 +1,18 @@
+Minecraft Madison
+Minecraft Java 26.3 · Creative · 1 block = 1 metre
+
+9 + right-click    Open Madison Teleports. Pick a category, then a place.
+1 + right-click    Zoom the offhand atlas. Keep slot 1 empty and aim at air.
+F                  Swap hands.
+Space twice        Toggle flight.
+
+North is up. The citywide marker is approximate. Terrain ends in void.
+To return to spawn, select Major landmarks > Capitol Square.
+
+Keep the bundled data pack enabled. To restore a missing item, run
+/function madison:book
+/function madison:map
+
+overview.png       Full map at one pixel per metre
+SOURCES.txt        Data sources and limitations
+REFERENCES.tsv     Building materials and photo sources

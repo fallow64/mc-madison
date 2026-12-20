@@ -1,0 +1,111 @@
+Minecraft Madison
+Minecraft Java Edition 26.3  •  Central Madison, Wisconsin
+One block represents one metre. The project uses UTM zone 16N, WGS 84.
+
+Geographic data
+===============
+
+Map data © OpenStreetMap contributors. The OpenStreetMap database is
+available under the Open Database License (ODbL). The Rust extractor
+uses Geofabrik's Wisconsin extract for buildings, names, businesses,
+paths, transit, streets, railways and other mapped features.
+https://www.openstreetmap.org/copyright
+https://download.geofabrik.de/north-america/us/wisconsin.html
+
+USGS 3D Elevation Program, Wisconsin Five County 2024 project.
+Ground, building and canopy measurements from twelve local point clouds.
+https://www.usgs.gov/3d-elevation-program
+https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/WI_5County_B24/WI_5County_2_B24/LAZ/
+
+USDA National Agriculture Imagery Program via USGS The National Map.
+Aerial colours, vegetation and land cover.
+https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer
+
+WisDOT / Wisconsin Regional Orthophotography Consortium, Dane County.
+2024 leaf-off orthophotography, resampled for the ground grid.
+https://www.arcgis.com/home/item.html?id=e2617575ad114987bba7c80130386ae4
+
+City of Madison Open Data, Engineering, Assessor, Planning and
+Traffic Engineering. The layers below supply trees, lakes, neighborhood
+names, roof outlines, pavement, medians, building characteristics,
+landmarks, sign locations, street lighting, utility poles and parking.
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/0
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/8
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA/MapServer/12
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/7
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_ENGR/MapServer/5
+https://maps.cityofmadison.com/arcgis/rest/services/Public/Property_Lookup/MapServer/9
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_PLANNING/MapServer/7
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/30
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/28
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/26
+https://maps.cityofmadison.com/arcgis/rest/services/Public/OPEN_DATA_TE/MapServer/2
+
+UW–Madison's public campus accessibility map. The generator reads
+path grades, walls and pedestrian surfaces from layers 1, 4 and 6.
+https://experience.arcgis.com/experience/0740ca558ef146469c1b837bd3f59622/
+https://services.arcgis.com/HRPe58bUyBqyyiCt/arcgis/rest/services/Access_Map_V3_VIEW/FeatureServer
+
+Selected architectural and photographic references
+==================================================
+
+REFERENCES.tsv pairs surveyed building names and material choices with
+their sources. Public images and plans informed the block geometry.
+The save contains the constructed city and native Minecraft maps.
+
+Memorial Union, Terrace, Main Lounge, Browsing Library and Rathskeller
+https://union.wisc.edu/sites/default/files/document/2025-05/MU-mapDirectory2017.pdf
+https://union.wisc.edu/visit/memorial-union/der-rathskeller
+https://commons.wikimedia.org/wiki/File:Front_of_UW_Memorial_Union.jpg
+https://commons.wikimedia.org/wiki/File:Memorial_Union,_University_of_Wisconsin,_Langdon_Street_and_Park_Street,_Madison,_WI_-_54303541410.jpg
+https://www.boldt.com/wp-content/uploads/2022/03/University_of_Wisconsin-Madison_%E2%80%93_Memorial_Union_Renovation_Primary.jpg
+https://onwisconsin.uwalumni.com/content/uploads/2021/08/Memorial-Union-library-ceiling.jpg
+https://www.wisc.edu/images/dining/MU_Interior_SW_0342_3_4_5_6_7_8_Fusion-Interior.jpg
+https://babcockdairystore.wisc.edu/product/single-serve-case/
+
+Campus, arts and lakeshore
+https://www.machado-silvetti.com/the-chazen-museum-of-art
+https://www.housing.wisc.edu/undergraduate/residence-halls/chadbourne/
+https://www.alumnipark.com/map/
+https://news.wisc.edu/content/uploads/2017/10/AlumniPark_fountain17_6498.jpg
+https://www.mmoca.org/events/iconic/
+https://onwisconsin.uwalumni.com/state-street-that-great-street/
+https://www.cityofmadison.com/parks/find-a-park/brittingham
+https://www.atlasobscura.com/places/roads-diverge-madison-wisconsin
+https://www.hmdb.org/m.asp?m=42112
+
+Capitol, Monona Terrace and John Nolen Drive
+https://doa.wi.gov/PublishingImages/rotunda_page_image.jpg
+https://doa.wi.gov/PublishingImages/assembly_chamber_north.jpg
+https://doa.wi.gov/PublishingImages/senate_chamber.jpg
+https://www.mononaterrace.com/wp-content/uploads/2025/12/MT-Capabilities-Brochure_DigitalADA.pdf
+https://www.mononaterrace.com/experience-monona-terrace/lake-vista-cafe/
+https://www.cityofmadison.com/traffic-engineering/traffic-safety/traffic-signals-and-streetlighting/projects/monona-terrace
+https://klengineering.com/lighting-projects/monona-terrace-site-inspection/
+
+Interior references
+https://www.library.wisc.edu/college/spaces/floor-plans/
+https://onwisconsin.uwalumni.com/helen-c-white-hall-with-a-view/
+https://summer.wisc.edu/blog/students-share-favorite-summer-study-spots/
+https://union.wisc.edu/visit/union-south
+https://union.wisc.edu/animation/us/images/US_F0_background_icons.png
+https://union.wisc.edu/visit/union-south/the-sett-at-union-south
+https://museum.geoscience.wisc.edu/visit/exhibits/
+https://museum.geoscience.wisc.edu/wp-content/uploads/sites/2/2022/03/Flex-Box-Verts-900x600.jpg
+https://www.physics.wisc.edu/ingersollmuseum/
+https://www.physics.wisc.edu/ingersollmuseum/exhibits/
+https://madisonchildrensmuseum.org/exhibits/possible-opolis/
+https://greenexhibits.org/dream/exhibits_mcm_possible-opolis.php
+https://www.mononaterrace.com/the-power-of-an-unexpected-meeting-place/
+https://www.hok.com/projects/view/university-of-wisconsin-camp-randall-stadium-south-end-zone-renovation/
+
+Interpretation
+==============
+
+The map depicts a clear summer day. The surveys and photographs span
+several years. Some building colours, interiors, basement entrances,
+rooflines, plantings, bridge profiles and lake depths are estimates.
+Sailboats, traffic and parked vehicles illustrate summer use.
+John Nolen Drive follows the permanent causeway layout. Actual road
+works, detours, business tenants and venue layouts change over time.
+Use the map for recreation only.
