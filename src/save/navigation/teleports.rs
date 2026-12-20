@@ -1,4 +1,4 @@
-//! A vanilla written book with the plain book icon. Only numeric /trigger values
+//! A vanilla written book with the signed book icon. Only numeric /trigger values
 //! leave the client. All destinations are resolved by the world's data pack.
 use serde_json::{Value, json};
 use std::{fmt::Write, fs, path::Path};
@@ -77,11 +77,11 @@ fn pages(stops: &[Stop]) -> Vec<Value> {
 fn command(stops: &[Stop]) -> String {
     let content = json!({"title":"Madison Teleports","author":"Madison","resolved":true,"pages":pages(stops)});
     format!(
-        r#"minecraft:written_book[custom_data={{madison_teleports:1b}},item_model="minecraft:book",enchantment_glint_override=false,item_name={{text:"Madison Teleports",color:"aqua",italic:false}},lore=[{{keybind:"key.use",color:"yellow",italic:false,extra:[{{text:" · Teleport to 60 places",color:"gray"}}]}}],written_book_content={content}]"#
+        r#"minecraft:written_book[custom_data={{madison_teleports:1b}},item_name={{text:"Madison Teleports",color:"aqua",italic:false}},lore=[{{keybind:"key.use",color:"yellow",italic:false,extra:[{{text:" · Teleport to 60 places",color:"gray"}}]}}],written_book_content={content}]"#
     )
 }
 
-pub(super) fn install(root: &Path, w: &crate::World) {
+pub(super) fn install(dir: &str, w: &crate::World) {
     let stops = destinations();
     let mut go = String::new();
     for (i, s) in stops.iter().enumerate() {
@@ -96,11 +96,13 @@ pub(super) fn install(root: &Path, w: &crate::World) {
         );
         writeln!(go,"execute if score @s madison.tp matches {} in minecraft:overworld run tp @s {} {y} {} {} {}",i+1,x as f64+0.5,z as f64+0.5,s.yaw,s.pitch).unwrap();
     }
+    fs::write(Path::new(dir).join("madison/places.tsv"), DATA).unwrap();
+    let root = Path::new(dir).join("datapacks/madison/data/madison/function");
     go.push_str("scoreboard players set @s madison.tp 0\n");
     fs::write(root.join("nav/teleport.mcfunction"), go).unwrap();
 
     // The atlas starts in the offhand. Leave slot one free for its Use action.
-    let mut give = String::from("scoreboard players set @s madison.book 1\n");
+    let mut give = String::from("scoreboard players set @s madison.book 3\n");
     for slot in ["hotbar.*", "inventory.*", "weapon.offhand"] {
         writeln!(
             give,
@@ -112,6 +114,23 @@ pub(super) fn install(root: &Path, w: &crate::World) {
     writeln!(give,"execute unless items entity @s hotbar.8 * run return run item replace entity @s hotbar.8 with {stack}").unwrap();
     writeln!(give, "give @s {stack}").unwrap();
     fs::write(root.join("book.mcfunction"), give).unwrap();
+    // Upgrade v0.0.1 books in place, including copies moved out of slot nine.
+    let mut upgrade = String::new();
+    // Written books have glint=true by default. Removing the component suppresses it.
+    let modifier = r#"{type:"minecraft:set_components",components:{"minecraft:item_model":"minecraft:written_book","minecraft:enchantment_glint_override":true}}"#;
+    for slot in (0..9)
+        .map(|i| format!("hotbar.{i}"))
+        .chain((0..27).map(|i| format!("inventory.{i}")))
+        .chain(["weapon.offhand".to_owned()])
+    {
+        writeln!(
+            upgrade,
+            "execute if items entity @s {slot} {BOOK} run item modify entity @s {slot} {modifier}"
+        )
+        .unwrap();
+    }
+    upgrade.push_str("scoreboard players set @s madison.book 3\n");
+    fs::write(root.join("nav/upgrade_book.mcfunction"), upgrade).unwrap();
     // Keep the original recovery command available.
     fs::write(root.join("compass.mcfunction"), "function madison:book\n").unwrap();
 }
@@ -119,6 +138,14 @@ pub(super) fn install(root: &Path, w: &crate::World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn uses_native_signed_book_appearance() {
+        let item = command(&destinations());
+        assert!(item.starts_with("minecraft:written_book["));
+        assert!(item.contains(r#""author":"Madison""#));
+        assert!(!item.contains("item_model="));
+        assert!(!item.contains("enchantment_glint_override="));
+    }
     #[test]
     fn menu_fits_the_book_and_only_offers_distinct_choices() {
         let stops = destinations();

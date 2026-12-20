@@ -303,7 +303,7 @@ fn label(
 // A street polygon alone cannot distinguish a basement or a rooftop.
 // Keep the same atlas caption, refining just the occupied floors.
 // Bounds are inclusive at the feet, with a little inset for the walls.
-fn room_lookup(labels: &mut Vec<(String, String)>) -> String {
+fn room_lookup(labels: &mut Vec<(String, String)>, rooms: &mut Vec<[i32; 7]>) -> String {
     use std::fmt::Write;
     let mut commands = String::new();
     for (room, building, [x, y, z], [east, top, south]) in [
@@ -367,6 +367,7 @@ fn room_lookup(labels: &mut Vec<(String, String)>) -> String {
             labels.push(key);
             labels.len() - 1
         });
+        rooms.push([x, y, z, east, top, south, id as i32]);
         writeln!(commands, "execute if entity @s[x={x},y={y},z={z},dx={},dy={},dz={}] run return run function madison:nav/caption {{label:{id}}}", east-x, top-y, south-z).unwrap();
     }
     commands
@@ -386,6 +387,7 @@ pub(super) fn save(dir: &Path, w: &World) {
         })
         .collect();
     let names = features(&mut grid);
+    let mut cells = Vec::new();
     let mut ids = HashMap::new();
     let mut labels = Vec::new();
     let mut n = data();
@@ -410,6 +412,7 @@ pub(super) fn save(dir: &Path, w: &World) {
                 labels.push(k.clone());
                 id
             });
+            cells.extend(u16::try_from(id).unwrap().to_be_bytes());
             n.0.extend(id.to_be_bytes());
         }
         n.end();
@@ -424,7 +427,11 @@ pub(super) fn save(dir: &Path, w: &World) {
         }
     }
     n.end();
-    let rooms = room_lookup(&mut labels);
+    let mut bounds = Vec::new();
+    let rooms = room_lookup(&mut labels, &mut bounds);
+    fs::write(dir.join("madison/cells.bin"), cells).unwrap();
+    let index = serde_json::json!({"version":1,"labels":labels,"rooms":bounds});
+    fs::write(dir.join("madison/index.json"), index.to_string()).unwrap();
     n.compound("atlas");
     n.list("labels", 10, labels.len());
     eprintln!("Atlas: {} locations", labels.len());

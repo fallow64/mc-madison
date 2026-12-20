@@ -344,6 +344,7 @@ impl Plate {
                 .extend_from_slice(&self.pixels[i..i + 2 * radius as usize]);
         }
         paper.annotate(x, z);
+        paper.legend();
         paper
     }
 
@@ -506,7 +507,6 @@ impl Plate {
                 }
             }
         }
-        self.legend();
     }
     fn legend(&mut self) {
         let r = self.radius;
@@ -549,6 +549,7 @@ impl Plate {
             z - 7,
             match self.step {
                 4 => "100M",
+                8 => "200M",
                 16 => "400M",
                 _ => "800M",
             },
@@ -617,6 +618,9 @@ impl Nbt {
 }
 fn sheets(scale: u8) -> Vec<(i32, i32, i32)> {
     let mut sheets = vec![];
+    if scale == 3 {
+        return sheets;
+    }
     if scale == 2 {
         for j in -4..=4 {
             for i in -5..=4 {
@@ -698,9 +702,13 @@ pub fn save(dir: &str, w: &World) {
     let root = Path::new(dir).join("data/minecraft/maps");
     fs::create_dir_all(&root).unwrap();
     let features = Features::load();
-    for scale in [2, 4] {
+    let export = Path::new(dir).join("madison");
+    fs::create_dir_all(&export).unwrap();
+    for scale in 2..=4 {
         let mut plate = Plate::new(scale);
         plate.render(w, &features);
+        // Cut vanilla sheets before annotating the continuous layer. The 8 m
+        // layer is only used by the scrolling renderer.
         let board = (scale == 4).then(|| plate.sheet(0, 0, 128));
         for (id, x, z) in sheets(scale) {
             let pixels = if id >= 100 {
@@ -710,10 +718,29 @@ pub fn save(dir: &str, w: &World) {
             };
             write_map(&root, (id, x, z), scale, id < 100, &pixels);
         }
+
+        plate.annotate(0, 0);
+        fs::write(
+            export.join(format!("atlas-{}.bin", plate.step)),
+            plate.pixels,
+        )
+        .unwrap();
+        let mut overlay = Plate {
+            step: plate.step,
+            radius: 64,
+            pixels: vec![0; 128 * 128],
+        };
+        overlay.legend();
+        fs::write(
+            export.join(format!("legend-{}.bin", plate.step)),
+            overlay.pixels,
+        )
+        .unwrap();
     }
     let mut city = Plate::new(5);
     city.render(w, &features);
     let full = city.sheet(CITY_CENTER_X, 0, 64).pixels;
+    fs::write(export.join("atlas-32.bin"), &full).unwrap();
     write_map(&root, (OUTSIDE, CITY_CENTER_X, 0), 4, false, &full);
     let mut last_id = OUTSIDE;
     for (j, row) in city_index().iter().enumerate() {

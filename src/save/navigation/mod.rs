@@ -70,10 +70,7 @@ fn dispatch(
 pub(super) fn install(dir: &str, world: &crate::World) {
     atlas::save(dir, world);
     save(dir);
-    teleports::install(
-        &Path::new(dir).join("datapacks/madison/data/madison/function"),
-        world,
-    );
+    teleports::install(dir, world);
     location::save(Path::new(dir), world);
 }
 
@@ -87,6 +84,7 @@ fn save(dir: &str) {
     let write = |name: &str, body: &str| {
         fs::write(functions.join(format!("{name}.mcfunction")), body).unwrap();
     };
+    fountains::install(write);
     for tag in ["load", "tick"] {
         fs::write(
             tags.join(format!("{tag}.json")),
@@ -94,7 +92,6 @@ fn save(dir: &str) {
         )
         .unwrap();
     }
-    fountains::install(write);
     // Adventure is the server opt-in. Never replace a player's own gear or
     // issue a second stack when the first one moves out of slot two.
     write("nav/flight", "execute unless items entity @s armor.chest * unless items entity @s hotbar.* minecraft:elytra unless items entity @s inventory.* minecraft:elytra unless items entity @s weapon.offhand minecraft:elytra run item replace entity @s armor.chest with minecraft:elytra[unbreakable={}]
@@ -117,26 +114,48 @@ execute unless items entity @s hotbar.1 * unless items entity @s hotbar.* minecr
         "nav/load",
         "scoreboard objectives add madison.nav dummy\nscoreboard objectives add madison.use dummy\nscoreboard objectives add madison.book dummy\nscoreboard objectives add madison.tp trigger \"Madison Teleports\"\n",
     );
+    // The plugin refreshes #paper every ten ticks. Count down even after an
+    // unclean shutdown so a copied world always recovers without the plugin.
+    write("nav/tick", &format!("{}execute if score #paper madison.nav matches 1.. run return run scoreboard players remove #paper madison.nav 1
+function madison:nav/vanilla
+", fountains::TRIGGERS));
+    // Remove only the other renderer's tagged items when changing modes.
+    write(
+        "nav/paper",
+        r#"clear @s minecraft:filled_map[custom_data~{madison_map:1b}]
+clear @s minecraft:written_book[custom_data~{madison_teleports:1b}]
+"#,
+    );
+    write(
+        "nav/restore",
+        r#"clear @s minecraft:filled_map[custom_data~{PublicBukkitValues:{"madison:atlas":1b}}]
+clear @s minecraft:written_book[custom_data~{PublicBukkitValues:{"madison:teleports":1b}}]
+scoreboard players reset @s madison.nav
+scoreboard players reset @s madison.book
+scoreboard players reset @s madison.tp
+tag @s remove madison.paper
+"#,
+    );
     // A continuous press triggers every tick. Remember the leading edge
     // per player and let the latch expire once the button is released.
     write("nav/press", "advancement revoke @s only madison:atlas_use
+execute if score #paper madison.nav matches 1.. run return 0
 execute unless score @s madison.use matches 1.. at @s if dimension minecraft:overworld run function madison:nav/zoom
 scoreboard players set @s madison.use 3
 ");
     write(
-        "nav/tick",
-        &format!(
-            "execute as @a unless score @s madison.nav matches 1..2 at @s run function madison:map
-execute as @a unless score @s madison.book matches 1 run function madison:book
-execute as @a[scores={{madison.tp=1..}}] run function madison:nav/teleport
-scoreboard players set @a[scores={{madison.tp=..-1}}] madison.tp 0
+        "nav/vanilla",
+        "execute as @a[tag=madison.paper] run function madison:nav/restore
+execute as @a unless score @s madison.nav matches 1..2 at @s run function madison:map
+execute as @a[scores={madison.book=1..2}] run function madison:nav/upgrade_book
+execute as @a unless score @s madison.book matches 3 run function madison:book
+execute as @a[scores={madison.tp=1..}] run function madison:nav/teleport
+scoreboard players set @a[scores={madison.tp=..-1}] madison.tp 0
 scoreboard players enable @a madison.tp
-scoreboard players remove @a[scores={{madison.use=1..}}] madison.use 1
-{}scoreboard players add #clock madison.nav 1
+scoreboard players remove @a[scores={madison.use=1..}] madison.use 1
+scoreboard players add #clock madison.nav 1
 execute if score #clock madison.nav matches 10.. run function madison:nav/pulse
 ",
-            fountains::TRIGGERS
-        ),
     );
     write(
         "nav/pulse",

@@ -31,6 +31,8 @@ Open **Minecraft Madison** in Singleplayer.
 
 ### Hosting a server
 
+The same source build works in singleplayer and on a server. For the plugin, build from source because the v0.0.1 ZIP predates the atlas assets. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas, nearby places and destination pins.
+
 Stop the Java 26.3 server. Extract the entire world beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
 
 ```properties
@@ -41,7 +43,7 @@ difficulty=peaceful
 online-mode=true
 ```
 
-Adventure mode enables elytra flight through the bundled data pack. Players can join with a vanilla client. The world defaults to Creative in singleplayer.
+Adventure mode supplies an elytra and refills fireworks. Players can join with a vanilla client. The world defaults to Creative in singleplayer.
 
 ## Build from source
 

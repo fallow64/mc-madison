@@ -1,0 +1,8 @@
+name: Madison
+main: dev.fallow.madison.Madison
+version: '1.0.0'
+api-version: '26.3'
+commands:
+  atlas:
+    description: Open Madison destinations or recover your atlas
+    usage: /atlas [map|book|clear|zoom]
