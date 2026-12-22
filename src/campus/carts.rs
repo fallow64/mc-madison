@@ -53,73 +53,48 @@ impl Cart {
                 ["CARACAS", "EMPANADAS", "Venezuelan", "Street Food"],
             ),
         };
-        // An open end gives the vendor a two-block-high working aisle behind
-        // the counter. The sign hangs from the centre panel below the hatch.
-        for i in -1..=1 {
-            w.set(
-                x + i,
-                y + 1,
-                z,
-                if i == 0 { body } else { "polished_blackstone" },
-            );
-            w.set(x + i, y + 3, z - 1, body);
-            w.set(x + i, y + 3, z, trim);
-            if i != 0 && !matches!(self, Self::Fresh) {
-                w.set(x + i, y + 2, z, "iron_bars");
-            }
-        }
+        // A transparent support keeps the sign attached without darkening
+        // the display that samples light at the center of the counter.
+        w.set(x, y + 1, z, "barrier");
         w.sign(x, y + 1, z + 1, "south", menu, "birch", "black");
-        match self {
-            Self::Surco => {
-                // Orange and white Surco branding with a vent over the grill.
-                w.set(x - 1, y + 4, z, "andesite_wall");
-                w.set(x - 1, y + 1, z, "smoker[facing=south]");
-                w.set(x, y + 2, z, "heavy_weighted_pressure_plate");
-                for i in -1..=1 {
-                    w.set(
-                        x + i,
-                        y + 3,
-                        z + 1,
-                        if i == 0 { "white_wool" } else { "orange_wool" },
-                    );
-                }
-            }
-            Self::Fresh => {
-                // Fruit display, juice tap and a fruit-colored fascia with a red lip.
-                w.set(x - 1, y + 1, z, "melon");
-                w.set(x + 1, y + 1, z, "barrel[facing=south]");
-                w.set(x, y + 2, z, "light_weighted_pressure_plate");
-                w.set(x - 1, y + 2, z, "potted_jungle_sapling");
-                w.set(x + 1, y + 2, z, "tripwire_hook[facing=south]");
-                // Back the tap with the end panel of the cooler.
-                w.set(x + 1, y + 1, z - 1, "iron_block");
-                w.set(x + 1, y + 2, z - 1, "iron_block");
-                for i in -1..=1 {
-                    w.set(x + i, y + 3, z + 1, "green_wool");
-                    w.set(
-                        x + i,
-                        y + 4,
-                        z + 1,
-                        if i == 0 {
-                            "yellow_carpet"
-                        } else {
-                            "red_carpet"
-                        },
-                    );
-                }
-            }
-            Self::Caracas => {
-                // Blue hatch, yellow counter stripe and white rooftop nameboard.
-                w.set(x, y + 1, z, "smoker[facing=north]");
-                w.set(x, y + 2, z, "iron_trapdoor[half=bottom]");
-                w.set(x - 1, y + 4, z - 1, "andesite_wall");
-                w.set(x, y + 4, z + 1, "smooth_quartz_slab");
-                w.set(x, y + 3, z + 1, body);
-                for i in [-1, 1] {
-                    w.set(x + i, y + 3, z + 1, body);
-                    w.set(x + i, y + 1, z, "yellow_concrete");
-                }
-            }
+        for i in [-1, 1] {
+            w.set(x + i, y + 1, z, "barrier");
+        }
+        let mut m = w.model(x, y + 1, z, 0., 1.25);
+        let white = "white_concrete";
+        let dark = "black_concrete";
+        m.put(body, [0., 0.65, -0.16], [2.84, 0.72, 1.36]);
+        m.put(body, [0., 1.57, -0.81], [2.84, 1.16, 0.12]);
+        m.put("smooth_stone", [0., 1.055, 0.23], [2.96, 0.09, 1.12]);
+        m.put(trim, [0., 2.22, -0.17], [2.96, 0.2, 1.5]);
+        for side in [-1., 1.] {
+            m.put(dark, [side * 1.04, 0.3, 0.49], [0.59, 0.6, 0.22]);
+            m.put("iron_block", [side * 1.04, 0.3, 0.61], [0.24, 0.24, 0.04]);
+            m.put(trim, [side * 1.34, 1.62, 0.43], [0.1, 1.1, 0.1]);
+        }
+        for i in -2..=2 {
+            let stripe = if i % 2 == 0 { body } else { white };
+            m.angled(
+                stripe,
+                [i as f32 * 0.59, 2.18, 0.94],
+                [0.59, 0.10, 1.04],
+                std::f32::consts::FRAC_PI_2,
+                -0.18,
+            );
+            m.put(stripe, [i as f32 * 0.59, 2.02, 1.44], [0.59, 0.18, 0.06]);
+        }
+        if matches!(self, Self::Fresh) {
+            m.put("melon", [-0.94, 1.31, 0.22], [0.42, 0.42, 0.42]);
+            m.put("orange_concrete", [0.97, 1.38, 0.2], [0.34, 0.56, 0.34]);
+            m.put(white, [0.97, 1.68, 0.2], [0.38, 0.06, 0.38]);
+        } else {
+            m.put("polished_andesite", [-0.91, 1.21, 0.1], [0.68, 0.22, 0.58]);
+            m.put("iron_block", [-0.91, 2.53, -0.44], [0.35, 0.46, 0.35]);
+            m.put(
+                "polished_andesite",
+                [-0.91, 2.79, -0.44],
+                [0.48, 0.09, 0.48],
+            );
         }
     }
 }

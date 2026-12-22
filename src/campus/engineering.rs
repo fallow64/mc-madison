@@ -278,44 +278,58 @@ fn entry(w: &mut World) {
 // The 253-foot tower crane reported in UW CBE's spring 2026 newsletter.
 // Position, slewing angle and extent of formwork are illustrative.
 fn crane(w: &mut World) {
-    let (x, z) = (-1362, -19);
-    for a in -1i32..=1 {
-        for b in -1i32..=1 {
-            for y in 67..=143 {
-                if y == 143 || a.abs() + b.abs() == 2 || (a.abs() + b.abs() == 1 && y % 4 == 0) {
-                    w.set(x + a, y, z + b, GOLD);
-                } else if a.abs() + b.abs() == 1 && y % 2 == 0 {
-                    w.set(x + a, y, z + b, "iron_bars")
-                }
-            }
+    use crate::world::models::Part;
+    let mut add = |[x, y, z]: [f64; 3], size, yaw, tilt, material| {
+        w.parts.push(Part::new(
+            [-1361.5 + x, y, -18.5 + z],
+            material,
+            size,
+            yaw,
+            tilt,
+            4.,
+        ));
+    };
+    // The mast and triangular jib share a square-section truss.
+    let mut beam = |[x, y, z]: [f64; 3], [u, v, t]: [f64; 3], width, material| {
+        let (dx, dy, dz) = (u - x, v - y, t - z);
+        let run = dx.hypot(dz);
+        add(
+            [(x + u) / 2., (y + v) / 2., (z + t) / 2.],
+            [run.hypot(dy) as f32, width, width],
+            dz.atan2(dx) as f32,
+            dy.atan2(run) as f32,
+            material,
+        );
+    };
+    for side in [-1., 1.] {
+        for corner in [-1., 1.] {
+            beam([side, 69., corner], [side, 144., corner], 0.36, GOLD);
+        }
+        for i in 0..15 {
+            let y = 69. + 5. * i as f64;
+            let a = if i % 2 == 0 { 1. } else { -1. };
+            beam([a, y, side], [-a, y + 5., side], 0.22, GOLD);
+            beam([side, y, a], [side, y + 5., -a], 0.22, GOLD);
+        }
+        beam([-51., 134., side], [16., 134., side], 0.36, GOLD);
+        for i in 0..16 {
+            let x = -51. + 4. * i as f64;
+            beam([x, 134., side], [x + 2., 136., 0.], 0.22, GOLD);
+            beam([x + 2., 136., 0.], [x + 4., 134., side], 0.22, GOLD);
         }
     }
-    for i in -51i32..=15 {
-        for b in [-1, 1] {
-            w.set(x + i, 134, z + b, GOLD)
-        }
-        w.set(x + i, 136, z, GOLD);
-        w.set(x + i, 135, z, "iron_bars");
-        if i % 3 == 0 {
-            w.set(x + i, 134, z, GOLD)
-        }
-        if i >= 11 {
-            for b in -1..=1 {
-                post(w, x + i, z + b, 131, 134, METAL)
-            }
-        }
-        if (-5..=-2).contains(&i) {
-            post(w, x + i, z, 131, 133, GLASS);
-            w.set(x + i, 130, z, GOLD)
-        }
-        if (-39..=13).contains(&i) {
-            let rise = if i < 0 { -i / 6 } else { i / 2 };
-            w.set(x + i, 143 - rise, z, "iron_bars[east=true,west=true]");
-        }
+    beam([-51., 136., 0.], [13., 136., 0.], 0.35, GOLD);
+    for x in [-39., 13.] {
+        beam([0., 144., 0.], [x, 136., 0.], 0.16, DARK);
     }
-    post(w, x - 28, z, 101, 134, "iron_bars");
-    w.set(x - 28, 100, z, GOLD);
-    w.set(x, 144, z, "redstone_block");
+    beam([-28., 134., 0.], [-28., 101., 0.], 0.14, DARK);
+    add([-28., 100.5, 0.], [1., 1., 1.], 0., 0., GOLD);
+    add([-27.75, 99.65, 0.], [0.65, 0.7, 0.35], 0., 0., DARK);
+    add([13.5, 132.5, 0.], [5., 3., 2.4], 0., 0., METAL);
+    add([-3., 132.5, 0.], [3., 2.6, 2.2], 0., 0., GLASS);
+    add([-3., 131., 0.], [3.3, 0.4, 2.4], 0., 0., GOLD);
+    add([0., 144., 0.], [2.4, 0.4, 2.4], 0., 0., GOLD);
+    add([0., 144.6, 0.], [0.8, 0.8, 0.8], 0., 0., RED);
 }
 
 fn site(w: &mut World) {
@@ -329,22 +343,20 @@ fn site(w: &mut World) {
             let edge = x == -1422 || x == -1299 || z == start || z == 3;
             let deck = (-1414..=-1310).contains(&x) && z >= start + 7 && z <= -6;
             let pier = (x + 1414) % 8 == 0 && (z + 6) % 8 == 0;
-            if edge {
-                if z != 3 || !(-1389..=-1380).contains(&x) {
-                    w.set(x, y + 1, z, "gray_concrete");
-                    w.set(
-                        x,
-                        y + 2,
-                        z,
-                        if x % 7 == 0 && z == 3 {
-                            "orange_concrete"
-                        } else if x == -1422 || x == -1299 {
-                            "iron_bars[north=true,south=true]"
-                        } else {
-                            "iron_bars[east=true,west=true]"
-                        },
-                    );
-                }
+            if edge && (z != 3 || !(-1389..=-1380).contains(&x)) {
+                w.set(x, y + 1, z, "gray_concrete");
+                w.set(
+                    x,
+                    y + 2,
+                    z,
+                    if x % 7 == 0 && z == 3 {
+                        "orange_concrete"
+                    } else if x == -1422 || x == -1299 {
+                        "iron_bars[north=true,south=true]"
+                    } else {
+                        "iron_bars[east=true,west=true]"
+                    },
+                );
             }
             if deck {
                 post(w, x, z, 64, 68, PANEL);

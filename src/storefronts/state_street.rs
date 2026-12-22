@@ -148,19 +148,29 @@ fn cafe_table(w: &mut World, x: i32, z: i32, color: &str) {
         w.set(x + a, y + 1, z, &format!("spruce_stairs[facing={dir}]"));
     }
     w.set(x, y + 1, z, "spruce_planks");
-    w.set(x, y + 2, z, "dark_oak_fence");
-    w.set(x, y + 3, z, "dark_oak_fence");
-    for a in -1..=1 {
-        for b in -1..=1 {
-            if a == 0 && b == 0 {
-                w.set(x, y + 4, z, &format!("{color}_wool"))
-            } else {
-                // A string under the cloth holds the parasol edge level.
-                w.set(x + a, y + 3, z + b, "tripwire");
-                w.set(x + a, y + 4, z + b, &format!("{color}_carpet"));
-            }
-        }
+    let cloth = match color {
+        "red" => "red_wool",
+        "blue" => "blue_wool",
+        "green" => "green_wool",
+        "cyan" => "cyan_wool",
+        "black" => "black_wool",
+        _ => "brown_wool",
+    };
+    w.set(x, y + 2, z, "barrier");
+    let mut m = w.model(x, y + 1, z, 0., 1.);
+    m.put("spruce_planks", [0., 1.75, 0.], [0.1, 1.5, 0.1]);
+    // Shorter outer panels clip the four corners of the parasol.
+    for i in -2i32..=2 {
+        let width = if i.abs() == 2 { 1.72 } else { 2.76 };
+        m.angled(
+            cloth,
+            [i as f32 * 0.55, 2.62 - 0.105 * i.abs() as f32, 0.],
+            [0.565, 0.11, width],
+            0.,
+            -0.19 * i.signum() as f32,
+        );
     }
+    m.put("spruce_planks", [0., 2.71, 0.], [0.14, 0.12, 0.14]);
 }
 
 // The generic building pass sometimes puts a shelf right across the threshold.
