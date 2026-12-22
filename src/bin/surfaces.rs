@@ -23,8 +23,8 @@ fn surface(points: &mut [u16]) -> (u16, u8) {
     let n = best.len();
     let sample = &points[best];
     // Median, with three independent hits preferred to a single one.
-    let cm = (u32::from(sample[n / 2]) + u32::from(sample[(n - 1) / 2])) / 2;
-    (cm as u16, (100 * n * n.min(3) / (points.len() * 3)) as u8)
+    let cm = sample[n / 2].midpoint(sample[(n - 1) / 2]);
+    (cm, (100 * n * n.min(3) / (points.len() * 3)) as u8)
 }
 fn main() {
     let tiles = fs::read_to_string("references/tiles.txt").unwrap();
@@ -89,6 +89,11 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn even_median_rounds_down_without_overflow() {
+        assert_eq!(surface(&mut [u16::MAX, u16::MAX - 1]), (u16::MAX - 1, 66));
+    }
+
     #[test]
     fn consensus_beats_overhanging_branches() {
         assert_eq!(surface(&mut [7235, 7105, 7172, 8186, 8860]), (7172, 60));
