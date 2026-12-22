@@ -7,7 +7,6 @@ import org.bukkit.*;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.inventory.*;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.MapMeta;
@@ -101,7 +100,7 @@ public final class Madison extends JavaPlugin implements Listener {
             meta.setMapView(view);
             meta.getPersistentDataContainer().set(atlasKey, PersistentDataType.BYTE, (byte)1);
             meta.itemName(text("Madison Atlas", GOLD));
-            meta.lore(List.of(text("Right click · Zoom", AQUA), text("Sneak + right click · Places", AQUA)));
+            meta.lore(List.of(text("Right click · Zoom", AQUA)));
         });
         if (inv.getItemInOffHand().isEmpty()) inv.setItemInOffHand(map);
         else if (!inv.addItem(map).isEmpty()) p.sendMessage("Free a slot and use /atlas map.");
@@ -146,11 +145,6 @@ public final class Madison extends JavaPlugin implements Listener {
         var s = renderer.session(p);
         String name = atlas.caption(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
         var line = text(name, WHITE);
-        if (s.pin != null) {
-            long distance = Math.round(s.pin.distance(loc.getX(), loc.getZ()));
-            String guidance = distance < 5 ? "Here" : distance + " m " + s.pin.bearing(loc.getX(), loc.getZ());
-            line = line.append(text("  ◆ " + s.pin.name() + " · " + guidance, GOLD));
-        }
         p.sendActionBar(line.append(text("  " + s.step + " m/px", AQUA)));
     }
 
@@ -160,51 +154,17 @@ public final class Madison extends JavaPlugin implements Listener {
         p.sendMap(view);
     }
 
-    private void menu(Player p, String category) {
-        p.openInventory(new Places(atlas, p, category, renderer.session(p).pin).getInventory());
-    }
-
     @EventHandler public void interact(PlayerInteractEvent e) {
         Player p = e.getPlayer();
         if (p.getWorld() != world || !e.getAction().isRightClick() || !isAtlas(e.getItem())) return;
-        if (e.getClickedBlock() != null && !p.isSneaking()) return;
+        if (e.getClickedBlock() != null) return;
         e.setCancelled(true);
         // A held use key repeats, and a single interaction can reach both hands.
         var s = renderer.session(p);
         int tick = p.getTicksLived();
         if (tick >= s.lastUse && tick - s.lastUse < 7) return;
         s.lastUse = tick;
-        if (p.isSneaking()) menu(p, null);
-        else zoom(p);
-    }
-
-    @EventHandler public void drag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof Places) e.setCancelled(true);
-    }
-
-    @EventHandler public void click(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof Places menu)) return;
-        e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || !(e.isLeftClick() || e.isRightClick())) return;
-        int slot = e.getRawSlot();
-        boolean teleport = e.isRightClick();
-        Bukkit.getScheduler().runTask(this, () -> {
-            if (!p.isOnline() || p.getWorld() != world || p.getOpenInventory().getTopInventory().getHolder() != menu) return;
-            if (slot == 36 || menu.category(slot) != null) {
-                menu(p, menu.category(slot));
-                return;
-            }
-            var place = menu.stop(slot);
-            if (place == null && slot != 44) return;
-            p.closeInventory();
-            var s = renderer.session(p);
-            if (!teleport || place == null) {
-                s.pin = place;
-                p.sendMap(view);
-                return;
-            }
-            travel(p, place);
-        });
+        zoom(p);
     }
 
     private void travel(Player p, Atlas.Place place) {
@@ -215,7 +175,6 @@ public final class Madison extends JavaPlugin implements Listener {
         p.teleportAsync(target).whenComplete((ok, error) -> {
             s.traveling = false;
             if (error != null || !ok) p.sendMessage("Could not travel to " + place.name());
-            else s.pin = null;
         });
     }
 
@@ -225,7 +184,7 @@ public final class Madison extends JavaPlugin implements Listener {
             return true;
         }
         switch (args.length == 0 ? "" : args[0]) {
-            case "" -> menu(p, null);
+            case "" -> kit.openBook(p);
             case "map" -> give(p);
             case "book" -> kit.giveBook(p.getInventory());
             case "go" -> {
@@ -236,7 +195,6 @@ public final class Madison extends JavaPlugin implements Listener {
                 if (id < 1 || id > atlas.places.size()) return false;
                 travel(p, atlas.places.get(id - 1));
             }
-            case "clear" -> renderer.session(p).pin = null;
             case "zoom" -> zoom(p);
             default -> { return false; }
         }

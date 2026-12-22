@@ -4,7 +4,8 @@ mkdir -p data/laz
 base=https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/WI_5County_B24/WI_5County_2_B24/LAZ
 export base
 
-size() { stat -c %s "$1" 2>/dev/null || echo 0; }
+# wc is portable; stat flags differ between GNU and BSD.
+size() { if [[ -f $1 ]]; then echo $(($(wc -c < "$1"))); else echo 0; fi; }
 fetch_laz() {
   local file=data/laz/$1.laz expected=$2
   local part=$file.part bytes

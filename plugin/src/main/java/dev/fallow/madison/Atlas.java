@@ -21,24 +21,6 @@ final class Atlas {
             return new Place(f[0], f[1], f[2], Integer.parseInt(f[3]) + .5, Integer.parseInt(f[4]),
                     Integer.parseInt(f[5]) + .5, Float.parseFloat(f[6]), Float.parseFloat(f[7]));
         }
-
-        String bearing(double px, double pz) {
-            int direction = (int)Math.round(Math.atan2(x - px, pz - z) * 4 / Math.PI);
-            return switch (direction & 7) {
-                case 0 -> "N";
-                case 1 -> "NE";
-                case 2 -> "E";
-                case 3 -> "SE";
-                case 4 -> "S";
-                case 5 -> "SW";
-                case 6 -> "W";
-                default -> "NW";
-            };
-        }
-
-        double distance(double px, double pz) {
-            return Math.hypot(x - px, z - pz);
-        }
     }
 
     record Index(int version, String[][] labels, int[][] rooms) {}

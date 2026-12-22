@@ -9,7 +9,6 @@ final class LiveMap extends MapRenderer {
     static final class Session {
         int step = Atlas.FIRST_STEP;
         int lastUse = -10;
-        Atlas.Place pin;
         Atlas.Frame last;
         boolean traveling;
     }
@@ -46,10 +45,6 @@ final class LiveMap extends MapRenderer {
             s.last = frame;
         }
         MapCursorCollection markers = new MapCursorCollection();
-        if (s.pin != null) {
-            Atlas.Point pin = frame.marker(s.pin.x(), s.pin.z());
-            markers.addCursor(new MapCursor(pin.x(), pin.z(), (byte)0, MapCursor.Type.RED_MARKER, true));
-        }
         Atlas.Point me = frame.marker(pos.getX(), pos.getZ());
         byte heading = (byte)(Math.round(pos.getYaw() / 22.5f) & 15);
         markers.addCursor(new MapCursor(me.x(), me.z(), heading, MapCursor.Type.PLAYER, true));

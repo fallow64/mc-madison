@@ -51,9 +51,9 @@ build_pages() {
     # Rebuild from the exact ordered chain, ignoring stale pages after its end.
     jq -c "$filter" "${pages[@]}" > "$stage/$output"
     for file in "$stage"/*; do
-        [[ $file == "$stage/$output" ]] || mv -T "$file" "data/${file##*/}"
+        [[ $file == "$stage/$output" ]] || mv -f "$file" "data/${file##*/}"
     done
     if ! cmp -s "$stage/$output" "data/$output"; then
-        mv -T "$stage/$output" "data/$output"
+        mv -f "$stage/$output" "data/$output"
     fi
 }

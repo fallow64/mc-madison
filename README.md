@@ -1,6 +1,6 @@
 # Minecraft Madison
 
-A summer afternoon in Madison, Wisconsin, recreated at 1:1 scale in Minecraft Java 26.3. Walk from Camp Randall through the UW campus, follow the shore of Lake Mendota to the Terrace, then take State Street up to the Capitol.
+Madison, Wisconsin, recreated at 1:1 scale in Minecraft Java 26.3. Walk from Camp Randall through the UW campus, follow the shore of Lake Mendota to the Terrace, then take State Street up to the Capitol.
 
 Each block represents one metre. The map covers a one-mile radius around Bassett and West Johnson, with a westward extension for Camp Randall and the Field House.
 
@@ -24,16 +24,15 @@ Join `madison.fallow.dev` in Minecraft Java 26.1–26.4.1. Version 26.3 is recom
 
 ## Installation
 
-- **From a release** — [Download the world ZIP](https://github.com/fallow64/mc-madison/releases/download/v0.0.1/minecraft-madison-0.0.1.zip) and extract it into your Minecraft instance’s `saves/` directory.
-- **From source** — [Build the world](#build-from-source), then move the generated `Minecraft Madison/` folder into `saves/`.
+[Build the world from source](#build-from-source), then move the generated `Minecraft Madison/` folder into `saves/`.
 
 Open **Minecraft Madison** in Singleplayer.
 
 ### Hosting a server
 
-The same source build works in singleplayer and on a server. For the plugin, build from source because the v0.0.1 ZIP predates the atlas assets. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas, nearby places and destination pins.
+The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas.
 
-Stop the Java 26.3 server. Extract the entire world beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
+Stop the Java 26.3 server. Copy the entire world folder beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
 
 ```properties
 level-name=Minecraft Madison
@@ -47,7 +46,7 @@ Adventure mode supplies an elytra and refills fireworks. Players can join with a
 
 ## Build from source
 
-Linux, Rust 2024 edition, Cargo, Bash, curl, jq, file and GNU coreutils.
+Linux or macOS, Rust 2024 edition, Cargo, Bash, curl, jq and file.
 Allow about 1 GB of downloads, 6 GiB of available RAM and 150 MiB per save.
 
 ```sh

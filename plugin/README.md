@@ -1,6 +1,6 @@
 # Madison for Paper
 
-Use the same Minecraft Madison save in singleplayer, on vanilla servers and on Paper. The optional plugin adds a scrolling atlas, nearby places and pins. Players can use a vanilla client.
+Use the same Minecraft Madison save in singleplayer, on vanilla servers and on Paper. The optional plugin adds a scrolling atlas. Players can use a vanilla client.
 
 ## Build and install
 
@@ -23,20 +23,20 @@ difficulty=peaceful
 online-mode=true
 ```
 
-To switch back to the vanilla controls, stop Paper, remove the plugin JAR and restart. The data pack resumes navigation within 30 game ticks. Paper can reorganize save files on first launch, so keep the original world ZIP for singleplayer.
+To switch back to the vanilla controls, stop Paper, remove the plugin JAR and restart. The data pack resumes navigation within 30 game ticks. Paper can reorganize save files on first launch, so keep a copy of the original world for singleplayer.
 
 ## Explore
 
-Select slot 9 and right click **Madison Teleports**. Choose a category, then a destination. Hover for a preview. Use `/atlas book` to recover a missing book.
+Select slot 9 and right click **Madison Teleports**. Choose a category, then a destination. Hover for a preview. Type `/atlas` to open the same book without holding it, or `/atlas book` to recover a missing copy.
 
-Select the empty first slot and right click air to zoom the offhand map. Sneak and right click or type `/atlas` to see the six closest places. Choose a category for more. Left click a place to pin it, or right click to teleport. A red marker shows the destination or its direction at the edge. The action bar shows straight-line distance and compass bearing. Pins and zoom reset when you leave.
+Select the empty first slot and right click air to zoom the offhand map. The action bar shows the name of where you are. Zoom resets when you leave.
 
-Use `/atlas clear` to remove a pin, `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. Jump while falling to open the elytra, then right click with slot 2 to boost. When you run out of rockets, the plugin replenishes 32 in slot 2 within ten ticks. It leaves occupied slots and existing gear alone.
+Use `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. Jump while falling to open the elytra, then right click with slot 2 to boost. You start with 64 rockets in slot 2. When you have fewer than 32, the plugin tops the stack back up to 64 within ten ticks. It leaves occupied slots and existing gear alone.
 
 ## How it works
 
 The data pack always runs the fountains. Every ten ticks the plugin sets the `#paper` score in `madison.nav` to 30. While this score is positive the pack counts it down and skips its navigation and flight functions. When modes change, only tagged Madison maps and books are replaced.
 
-Rust renders north-up layers at 4, 8 and 16 metres per pixel and a fixed 32-metre city view. It exports the palette bytes, legend overlays, four-metre street grid, room bounds and validated destinations alongside the save. The plugin reads these once at startup. A contextual Paper renderer shares one persistent map ID across players. It updates changed pixels when the viewport moves and uses native map cursors for heading and pins. The four framed map panels remain vanilla maps.
+Rust renders north-up layers at 4, 8 and 16 metres per pixel and a fixed 32-metre city view. It exports the palette bytes, legend overlays, four-metre street grid, room bounds and validated destinations alongside the save. The plugin reads these once at startup. A contextual Paper renderer shares one persistent map ID across players. It updates changed pixels when the viewport moves and uses a native map cursor for heading. The four framed map panels remain vanilla maps.
 
 Run `./gradlew test` here for projection tests. Set `MADISON_ATLAS` to the absolute path of a generated world's `madison/` folder and use `./gradlew test --rerun-tasks` to also check every destination at each zoom level.

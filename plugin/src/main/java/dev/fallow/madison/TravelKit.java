@@ -6,6 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.BookMeta;
@@ -21,7 +22,7 @@ final class TravelKit {
     private final NamespacedKey bookKey;
     private final ItemStack book;
     private final ItemStack wings = new ItemStack(Material.ELYTRA);
-    private final ItemStack rockets = new ItemStack(Material.FIREWORK_ROCKET, 32);
+    private final ItemStack rockets = new ItemStack(Material.FIREWORK_ROCKET, 64);
 
     TravelKit(Madison plugin, List<Atlas.Place> places) {
         bookKey = new NamespacedKey(plugin, "teleports");
@@ -64,6 +65,10 @@ final class TravelKit {
         return pages;
     }
 
+    void openBook(Player p) {
+        p.openBook(book);
+    }
+
     void giveBook(PlayerInventory inv) {
         for (ItemStack stack : inv.getContents()) {
             if (stack != null && stack.getType() == Material.WRITTEN_BOOK
@@ -82,9 +87,23 @@ final class TravelKit {
                 && inv.getItemInOffHand().getType() != Material.ELYTRA) {
             inv.setChestplate(wings.clone());
         }
-        if (empty(inv.getItem(1)) && !inv.contains(Material.FIREWORK_ROCKET)
-                && inv.getItemInOffHand().getType() != Material.FIREWORK_ROCKET) {
-            inv.setItem(1, rockets.clone());
+        refillRockets(inv);
+    }
+
+    // Top up below 32. Other kinds of rocket count toward the total but are never overwritten.
+    private void refillRockets(PlayerInventory inv) {
+        int count = 0;
+        for (ItemStack stack : inv.getContents()) {
+            if (stack != null && stack.getType() == Material.FIREWORK_ROCKET) count += stack.getAmount();
         }
+        if (count >= 32) return;
+        ItemStack[] contents = inv.getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (contents[slot] != null && contents[slot].isSimilar(rockets)) {
+                inv.setItem(slot, rockets.clone());
+                return;
+            }
+        }
+        if (empty(inv.getItem(1))) inv.setItem(1, rockets.clone());
     }
 }

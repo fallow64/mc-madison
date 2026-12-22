@@ -95,8 +95,9 @@ fn save(dir: &str) {
     // Adventure is the server opt-in. Never replace a player's own gear or
     // issue a second stack when the first one moves out of slot two.
     write("nav/flight", "execute unless items entity @s armor.chest * unless items entity @s hotbar.* minecraft:elytra unless items entity @s inventory.* minecraft:elytra unless items entity @s weapon.offhand minecraft:elytra run item replace entity @s armor.chest with minecraft:elytra[unbreakable={}]
-execute unless items entity @s hotbar.1 * unless items entity @s hotbar.* minecraft:firework_rocket unless items entity @s inventory.* minecraft:firework_rocket unless items entity @s weapon.offhand minecraft:firework_rocket run item replace entity @s hotbar.1 with minecraft:firework_rocket[fireworks={flight_duration:1,explosions:[]}] 32
+function madison:nav/rockets
 ");
+    write("nav/rockets", &rockets());
     let advancements = root.join("data/madison/advancement");
     fs::create_dir_all(&advancements).unwrap();
     fs::write(
@@ -112,7 +113,7 @@ execute unless items entity @s hotbar.1 * unless items entity @s hotbar.* minecr
 
     write(
         "nav/load",
-        "scoreboard objectives add madison.nav dummy\nscoreboard objectives add madison.use dummy\nscoreboard objectives add madison.book dummy\nscoreboard objectives add madison.tp trigger \"Madison Teleports\"\n",
+        "scoreboard objectives add madison.nav dummy\nscoreboard objectives add madison.use dummy\nscoreboard objectives add madison.book dummy\nscoreboard objectives add madison.rockets dummy\nscoreboard objectives add madison.tp trigger \"Madison Teleports\"\n",
     );
     // The plugin refreshes #paper every ten ticks. Count down even after an
     // unclean shutdown so a copied world always recovers without the plugin.
@@ -235,6 +236,24 @@ function madison:nav/city_tile with storage madison:cursor
             }
         }
     }
+}
+
+// Top up to 64 below 32, matching the plugin. A clear limit of zero only counts.
+// Other kinds of rocket count toward the total but are never overwritten.
+fn rockets() -> String {
+    const ROCKET: &str = "minecraft:firework_rocket[fireworks={flight_duration:1,explosions:[]}]";
+    let mut body = String::from(
+        "execute store result score @s madison.rockets run clear @s minecraft:firework_rocket 0\nexecute if score @s madison.rockets matches 32.. run return 0\n",
+    );
+    let slots = (0..9)
+        .map(|i| format!("hotbar.{i}"))
+        .chain((0..27).map(|i| format!("inventory.{i}")))
+        .chain(["weapon.offhand".to_owned()]);
+    for slot in slots {
+        body.push_str(&format!("execute if items entity @s {slot} {ROCKET} run return run item replace entity @s {slot} with {ROCKET} 64\n"));
+    }
+    body.push_str(&format!("execute unless items entity @s hotbar.1 * run item replace entity @s hotbar.1 with {ROCKET} 64\n"));
+    body
 }
 
 #[cfg(test)]

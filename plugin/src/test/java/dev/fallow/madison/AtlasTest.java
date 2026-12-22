@@ -15,13 +15,6 @@ class AtlasTest {
         }
     }
 
-    @Test void compass() {
-        var place = new Atlas.Place("", "", "", 0, 0, 0, 0, 0);
-        assertEquals("N", place.bearing(0, 15));
-        assertEquals("SW", place.bearing(1, -1));
-        assertEquals("E", place.bearing(-3, 0));
-    }
-
     @Test void signedGrid() {
         assertEquals(0, Atlas.cell(0, -2048));
         assertEquals(1023, Atlas.cell(-1, -2048));
@@ -39,7 +32,7 @@ class AtlasTest {
         frame.pixel(127, 127);
     }
 
-    @Test void continuousAcrossOriginAndPinnedBearing() {
+    @Test void continuousAcrossOrigin() {
         byte[] pixels = new byte[320 * 320];
         pixels[160 * 320 + 160] = 42;
         var layer = new Atlas.Layer(16, 320, pixels, new byte[16384]);

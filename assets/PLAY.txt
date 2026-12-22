@@ -5,7 +5,7 @@ Minecraft Java 26.3 · 1 block = 1 metre
 1 + right-click    Zoom the offhand atlas. Keep slot 1 empty and aim at air.
 F                  Swap hands.
 Space twice        Toggle flight in Creative.
-2 + right-click    Boost while gliding in Adventure. Rockets refill at zero.
+2 + right-click    Boost while gliding in Adventure. Rockets refill below 32.
 
 North is up. Terrain ends in void. Select Major landmarks > Capitol Square
 to return to spawn. Keep the bundled data pack enabled.
@@ -15,9 +15,7 @@ The citywide marker is approximate. Recover items with /function madison:book
 or /function madison:map.
 
 With the optional Madison plugin on Paper
-Sneak + right-click the map or use /atlas to browse nearby places.
-Left-click to pin a destination or right-click to teleport.
-Use /atlas clear to remove the pin, /atlas zoom to change scale,
+Use /atlas to open the teleport book, /atlas zoom to change scale,
 and /atlas book or /atlas map to recover items.
 
 overview.png       Full map at one pixel per metre
