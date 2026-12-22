@@ -206,6 +206,13 @@ public final class Madison extends JavaPlugin implements Listener {
         }
     }
 
+    @Override public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
+        if (!cmd.getName().equals("atlas") || args.length != 1) return List.of();
+        return List.of("map", "book", "zoom").stream()
+                .filter(name -> name.regionMatches(true, 0, args[0], 0, args[0].length()))
+                .toList();
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p) || p.getWorld() != world) {
             sender.sendMessage("Use this in Madison.");
