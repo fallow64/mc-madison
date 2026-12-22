@@ -223,7 +223,7 @@ fn terrace(hub: bool, (x, z): Cell) -> bool {
     if hub {
         z <= -193 && x >= -159
     } else {
-        z >= -100 && x >= -75 && x <= -29
+        z >= -100 && (-75..=-29).contains(&x)
     }
 }
 fn furnish(w: &mut World, hub: bool, cells: &Mask, water: &Mask, y: i32) {

@@ -35,16 +35,7 @@ impl Door {
         let (x, z) = self.at(u, d);
         w.ground(x, z)
     }
-    fn sign(
-        self,
-        w: &mut World,
-        u: i32,
-        d: i32,
-        h: i32,
-        lines: [&str; 4],
-        wood: &str,
-        color: &str,
-    ) {
+    fn sign(self, w: &mut World, u: i32, d: i32, h: i32, lines: [&str; 4], wood: &str) {
         let (x, z) = self.at(u, d);
         if lines.iter().all(|l| l.is_empty())
             || w.get(x, self.y + h, z) != AIR
@@ -52,7 +43,7 @@ impl Door {
         {
             return;
         }
-        w.sign(x, self.y + h, z, self.face(), lines, wood, color);
+        w.sign(x, self.y + h, z, self.face(), lines, wood, "white");
     }
     fn face(self) -> &'static str {
         face(self.a, self.b)
@@ -213,7 +204,7 @@ fn planter(p: Door, w: &mut World, u: i32, d: i32, h: i32, seed: usize) {
             u,
             d,
             h,
-            if seed % 2 == 0 {
+            if seed.is_multiple_of(2) {
                 "flowering_azalea_leaves[persistent=true]"
             } else {
                 "azalea_leaves[persistent=true]"
@@ -273,7 +264,7 @@ impl Porch {
         {
             Self {
                 post: "spruce_fence",
-                pier: Some(if e.wall == "bricks" || variant % 2 == 0 {
+                pier: Some(if e.wall == "bricks" || variant.is_multiple_of(2) {
                     "bricks"
                 } else {
                     "stone_bricks"
@@ -298,20 +289,20 @@ impl Porch {
             Self {
                 post,
                 pier: None,
-                deck: if variant % 2 == 0 {
+                deck: if variant.is_multiple_of(2) {
                     "spruce_planks"
                 } else {
                     "oak_planks"
                 },
                 fascia,
-                roof: if variant % 3 == 0 {
+                roof: if variant.is_multiple_of(3) {
                     "deepslate_tile"
                 } else {
                     "polished_tuff"
                 },
                 step: if old { "spruce" } else { "polished_andesite" },
                 compact: matches!(lot.style.as_str(), "Cape Cod" | "Colonial")
-                    || (!old && variant % 3 == 0),
+                    || (!old && variant.is_multiple_of(3)),
             }
         }
     }
@@ -397,7 +388,7 @@ fn porch(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> bool {
         && (-side..=side).all(|u| {
             (1..=d).all(|v| !(v == d || u.abs() == side) || !beside_window(w, p, u, v, 1))
         });
-    let opening = if side == 3 && e.seed / 3 % 2 == 0 {
+    let opening = if side == 3 && (e.seed / 3).is_multiple_of(2) {
         1
     } else {
         0
@@ -487,7 +478,6 @@ fn porch(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> bool {
             beam_h,
             ["", &e.site.address, "", ""],
             "dark_oak",
-            "white",
         );
     }
     if side >= 2 && d >= 2 && !beside_window(w, p, 1, 1, beam_h - 1) {
@@ -667,7 +657,11 @@ fn entrance(w: &mut World, e: &Entry, front: &[(i32, i32)], covered: bool) {
         0,
         0,
         wood,
-        if e.seed % 2 == 0 { "left" } else { "right" },
+        if e.seed.is_multiple_of(2) {
+            "left"
+        } else {
+            "right"
+        },
     );
     // Keep the first step through the door at threshold height. A lamp or
     // service column one metre inside cannot take precedence over an entry.
@@ -726,7 +720,7 @@ fn entrance(w: &mut World, e: &Entry, front: &[(i32, i32)], covered: bool) {
         .min_by_key(|(u, v)| (u.abs() + v.abs(), *u));
     if let Some(&(u, v)) = jamb {
         if e.house && name.is_empty() && !number.is_empty() {
-            p.sign(w, u, v + 1, 2, ["", number, "", ""], "dark_oak", "white");
+            p.sign(w, u, v + 1, 2, ["", number, "", ""], "dark_oak");
         } else if !name.is_empty() || !number.is_empty() {
             p.sign(
                 w,
@@ -735,7 +729,6 @@ fn entrance(w: &mut World, e: &Entry, front: &[(i32, i32)], covered: bool) {
                 2,
                 lines.each_ref().map(String::as_str),
                 if old { "spruce" } else { "dark_oak" },
-                "white",
             );
         }
     }
@@ -765,7 +758,7 @@ fn entrance(w: &mut World, e: &Entry, front: &[(i32, i32)], covered: bool) {
                         break;
                     }
                     p.set(w, 0, 1, 3, style.cap());
-                    p.sign(w, 0, 2, 3, ["", number, "", ""], "dark_oak", "white");
+                    p.sign(w, 0, 2, 3, ["", number, "", ""], "dark_oak");
                     needs_number = false;
                 } else {
                     p.set(w, u, d, 3, if bracket { &corbel } else { &soffit });
@@ -774,7 +767,7 @@ fn entrance(w: &mut World, e: &Entry, front: &[(i32, i32)], covered: bool) {
         }
     }
     if needs_number && !p.get(w, 0, 0, 3).contains("glass") {
-        p.sign(w, 0, 1, 3, ["", number, "", ""], "dark_oak", "white");
+        p.sign(w, 0, 1, 3, ["", number, "", ""], "dark_oak");
     }
 }
 
@@ -813,7 +806,7 @@ fn window_dress(w: &mut World, e: &Entry, front: &[(i32, i32)]) {
         };
         format!("{ledge}_trapdoor[facing={},half=top,open=false]", p.face())
     };
-    if old || masonry || e.seed % 4 == 0 {
+    if old || masonry || e.seed.is_multiple_of(4) {
         for &(u, v) in front {
             let mut y = e.base + e.lobby - p.y;
             while y + 2 < (e.top - p.y + 2).min(16) {
@@ -848,7 +841,7 @@ fn window_dress(w: &mut World, e: &Entry, front: &[(i32, i32)]) {
         }
         // A window on a return can face the landing of a neighbouring door.
         // Check both courses to catch thresholds one block higher or lower.
-        if e.seed % 3 != 0
+        if !e.seed.is_multiple_of(3)
             && lawn(p.get(w, u, v + 1, g - p.y))
             && !DIRECTIONS
                 .iter()
@@ -956,7 +949,7 @@ fn shop(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> bool {
     let fabric = food || !name.is_empty() && e.seed % 4 == 1;
     let mut straight = Vec::new();
     for &(u, v) in &bays {
-        let valance = if fabric && (u + 12) % 2 == 0 && e.seed % 3 == 0 {
+        let valance = if fabric && (u + 12) % 2 == 0 && e.seed.is_multiple_of(3) {
             "white_concrete"
         } else {
             &tinted
@@ -1015,7 +1008,7 @@ fn shop(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> bool {
                     u,
                     v - 1,
                     2,
-                    if e.seed % 2 == 0 {
+                    if e.seed.is_multiple_of(2) {
                         "potted_fern"
                     } else {
                         "white_candle[lit=true]"

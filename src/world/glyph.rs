@@ -8,7 +8,7 @@ pub(crate) fn width(c: u8) -> i32 {
     }
 }
 pub(crate) fn rows(c: u8) -> [u8; 5] {
-    let glyph = match c {
+    match c {
         b' ' => [0; 5],
         b'0' => [7, 5, 5, 5, 7],
         b'1' => [2, 6, 2, 2, 7],
@@ -47,9 +47,7 @@ pub(crate) fn rows(c: u8) -> [u8; 5] {
         b'V' => [5, 5, 5, 5, 2],
         b'Z' => [7, 1, 2, 4, 7],
         _ => unreachable!(),
-    };
-
-    glyph
+    }
 }
 #[cfg(test)]
 mod tests {

@@ -416,9 +416,7 @@ fn club(w: &mut World) {
                 80 - (z + 234).abs() / 2
             };
             for y in 64..=84 {
-                let b = if z < face {
-                    "air"
-                } else if y > roof {
+                let b = if z < face || y > roof {
                     "air"
                 } else if y == roof {
                     "deepslate_tiles"

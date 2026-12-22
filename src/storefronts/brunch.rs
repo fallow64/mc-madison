@@ -19,7 +19,7 @@ fn booth(w: &mut World, x: i32, g: i32, z: i32) {
     w.set(x, g + 4, z, "lantern[hanging=true]");
 }
 fn patio(w: &mut World, x: i32, g: i32, z: i32, n: usize) {
-    let (tile, canvas) = if n % 2 == 0 {
+    let (tile, canvas) = if n.is_multiple_of(2) {
         ("red_carpet", "red_wool")
     } else {
         ("cyan_carpet", "cyan_wool")

@@ -65,7 +65,7 @@ pub fn detail(w: &mut World) {
         let east = !cells.contains(&(x + 1, z));
         let south = !cells.contains(&(x, z + 1));
         let edge = west || east || south || !cells.contains(&(x, z - 1));
-        let pinckney = (west || south) && z >= -447 && z < -410;
+        let pinckney = (west || south) && (-447..-410).contains(&z);
         let tip = z == -410;
         let u = if pinckney { z + 448 } else { z + 456 };
         let bay = if pinckney {
@@ -144,10 +144,7 @@ pub fn detail(w: &mut World) {
             let (dx, dz) = if pinckney { (-1, 0) } else { (1, 0) };
             for d in 1..=2 {
                 let (a, b) = (x + dx * d, z + dz * d);
-                if !(a <= 745 && b >= -415)
-                    && !cells.contains(&(a, b))
-                    && w.get(a, 79 - d, b) == AIR
-                {
+                if (a > 745 || b < -415) && !cells.contains(&(a, b)) && w.get(a, 79 - d, b) == AIR {
                     w.set(
                         a,
                         79 - d,
@@ -288,7 +285,7 @@ fn ramble(w: &mut World) {
                 x,
                 95,
                 z,
-                if x >= 747 && x < 752 && z > -453 && z < -444 {
+                if (747..752).contains(&x) && z > -453 && z < -444 {
                     "glass"
                 } else {
                     "smooth_quartz_slab"

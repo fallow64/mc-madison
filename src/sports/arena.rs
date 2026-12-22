@@ -480,7 +480,7 @@ fn entrance(w: &mut World, cells: &HashSet<(i32, i32)>) {
             if (0..16).contains(&c) || (18..=40).contains(&c) {
                 let k = if c < 16 { c } else { c - 2 };
                 for (row, mask) in GLYPHS[(k / 4) as usize].iter().enumerate() {
-                    if mask * 2 & (8 >> (k % 4)) != 0 {
+                    if (mask * 2) & (8 >> (k % 4)) != 0 {
                         w.set(x, 81 - row as i32, z - 1, RED);
                     }
                 }

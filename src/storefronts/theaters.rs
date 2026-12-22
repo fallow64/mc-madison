@@ -391,7 +391,7 @@ impl Hall {
                     if r <= 40 {
                         put(
                             ceiling,
-                            if r >= 30 || r < 5 {
+                            if !(5..30).contains(&r) {
                                 GOLD
                             } else {
                                 "chiseled_sandstone"

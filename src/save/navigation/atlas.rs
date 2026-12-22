@@ -14,7 +14,7 @@ type Point = [f64; 2];
 const PAPER: u8 = 14 * 4 + 2;
 const INK: u8 = 47 * 4 + 3;
 const LAKE: u8 = 17 * 4 + 1;
-const PARK: u8 = 1 * 4 + 1;
+const PARK: u8 = 4 + 1;
 const GOLD: u8 = 30 * 4 + 2;
 const RED: u8 = 52 * 4 + 2;
 const TEAL: u8 = 55 * 4 + 1;
@@ -323,7 +323,7 @@ impl Plate {
                     } else if detail && (v + 2).rem_euclid(12) < 4 {
                         PARK
                     } else {
-                        1 * 4 + 2
+                        4 + 2
                     };
                     self.put(col, row, color);
                 }
@@ -359,7 +359,7 @@ impl Plate {
         let room = |x: i32, y: i32, d: i32, h: i32, taken: &[(i32, i32, i32, i32)]| {
             x - d >= -r + 1
                 && x + d < r - 1
-                && y >= -r + 1
+                && y > -r
                 && y + h < r - 1
                 && !taken
                     .iter()

@@ -591,7 +591,7 @@ impl Hall {
             self.put(w, u + a, 1, v, "spruce_slab[type=top]")
         }
     }
-    fn machine(self, w: &mut World, u: i32, v: i32, base: i32, top: i32, wide: i32, deep: i32) {
+    fn machine(self, w: &mut World, u: i32, v: i32, base: i32, top: i32, [wide, deep]: [i32; 2]) {
         for a in 0..wide {
             for b in 0..deep {
                 let edge = a == 0 || a == wide - 1 || b == 0 || b == deep - 1;
@@ -649,9 +649,9 @@ impl Hall {
     fn details(self, w: &mut World) {
         match self {
             Witte => {
-                self.machine(w, -19, 22, 33, 34, 7, 12);
-                self.machine(w, -16, -8, 33, 35, 9, 4);
-                self.machine(w, 6, -23, 33, 35, 4, 6);
+                self.machine(w, -19, 22, 33, 34, [7, 12]);
+                self.machine(w, -16, -8, 33, 35, [9, 4]);
+                self.machine(w, 6, -23, 33, 35, [4, 6]);
                 self.lounge(w, -16, -15);
                 self.reading_nook(w, 8, -5);
                 self.flights(w, -13, 12);
@@ -661,9 +661,9 @@ impl Hall {
                 self.doors(w, 47, -27, 1, 0);
             }
             Sellery => {
-                self.machine(w, -31, 7, 33, 36, 16, 11);
-                self.machine(w, -7, -12, 33, 36, 9, 6);
-                self.machine(w, 26, -13, 33, 34, 11, 6);
+                self.machine(w, -31, 7, 33, 36, [16, 11]);
+                self.machine(w, -7, -12, 33, 36, [9, 6]);
+                self.machine(w, 26, -13, 33, 34, [11, 6]);
                 self.lounge(w, -14, -11);
                 self.reading_nook(w, 2, 15);
                 self.flights(w, -27, -10);
@@ -672,10 +672,10 @@ impl Hall {
                 self.doors(w, 12, 6, 1, 0);
             }
             Ogg => {
-                self.machine(w, -39, -19, 20, 23, 5, 5);
-                self.machine(w, 3, -16, 20, 24, 9, 7);
-                self.machine(w, -37, 16, 20, 23, 5, 6);
-                self.machine(w, 43, 13, 20, 23, 5, 5);
+                self.machine(w, -39, -19, 20, 23, [5, 5]);
+                self.machine(w, 3, -16, 20, 24, [9, 7]);
+                self.machine(w, -37, 16, 20, 23, [5, 6]);
+                self.machine(w, 43, 13, 20, 23, [5, 5]);
                 self.lounge(w, 5, -22);
                 self.lounge(w, 24, 14);
                 self.flights(w, -25, -17);

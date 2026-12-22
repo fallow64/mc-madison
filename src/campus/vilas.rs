@@ -270,7 +270,7 @@ fn theatre(w: &mut World) {
             let r = (x + 553i32).abs();
             let stage = z <= 21 || (r <= 6 && z <= 27);
             let seat = (z >= 30 && z % 2 == 0 && r < 14 && r != 7 && r != 0)
-                || (22..=28).contains(&z) && r >= 9 && r <= 13 && r % 2 == 1;
+                || (22..=28).contains(&z) && (9..=13).contains(&r) && r % 2 == 1;
             for y in 66..=74 {
                 // Keep the lamps flush with the visible face of the two-block ceiling.
                 let b = if y == 73 && z % 4 == 0 && r % 4 == 0 {

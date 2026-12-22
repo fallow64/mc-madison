@@ -79,8 +79,8 @@ impl Style {
             return match lot.style.as_str() {
                 "Bungalow" | "Craftsman" | "Ranch" | "Prairie" => Craftsman,
                 "Colonial" | "Tudor" | "Cape Cod" | "Farmhouse" => Traditional,
-                _ if lot.year > 1930 && lot.year < 1965 && seed % 3 != 0 => Craftsman,
-                _ if history || seed % 3 == 0 => Traditional,
+                _ if lot.year > 1930 && lot.year < 1965 && !seed.is_multiple_of(3) => Craftsman,
+                _ if history || seed.is_multiple_of(3) => Traditional,
                 _ => Cottage,
             };
         }
@@ -150,7 +150,7 @@ impl Style {
         match self {
             Self::Modern => (unit + seed / 41) % 5 == 1,
             Self::Block if seed % 3 == 1 => (unit + seed / 41) % 6 == 1,
-            Self::Walkup if n > 7 && seed % 4 == 0 => unit == n / 2,
+            Self::Walkup if n > 7 && seed.is_multiple_of(4) => unit == n / 2,
             _ => false,
         }
     }

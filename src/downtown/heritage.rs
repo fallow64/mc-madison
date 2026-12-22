@@ -108,7 +108,7 @@ fn lamp(u: i32, v: i32) -> Option<Column> {
             c[7..=10].fill("bricks");
             c[11] = "brick_slab";
         }
-    } else if v >= -6 && v < -4 && a <= 4 {
+    } else if (-6..-4).contains(&v) && a <= 4 {
         c[1..=3].fill(if a == 4 { "dark_oak_planks" } else { GLASS });
         c[4] = "dark_oak_slab";
         if v == -5 && a <= 2 {

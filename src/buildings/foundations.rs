@@ -130,7 +130,7 @@ impl Landing {
                         },
                     );
                 }
-                if d == 1 && side >= floor + 1 {
+                if d == 1 && side > floor {
                     w.set(
                         x,
                         side + 1,

@@ -94,7 +94,7 @@ fn rotunda(w: &mut World, base: i32) {
                         _ if s <= 7 || d == 10 => DARK,
                         _ => RED,
                     },
-                    21..=27 if r >= 19. && r <= 21. => {
+                    21..=27 if (19.0..=21.0).contains(&r) => {
                         if gap(24.) > 0.22 && (22..=26).contains(&h) {
                             GLASS
                         } else {
@@ -545,7 +545,7 @@ fn trim(w: &mut World, base: i32, turn: usize) {
     w.set(x, base + 36, z, GOLD);
     for i in 1..=5 {
         for h in 32..=34 {
-            let color = if turn % 2 == 0 {
+            let color = if turn.is_multiple_of(2) {
                 if i <= 2 && h > 32 {
                     "blue_wool"
                 } else if h == 33 {
@@ -572,7 +572,7 @@ fn pavilion(w: &mut World, base: i32, turn: usize) {
             let radius = ((d - 18) as f64).hypot((s - 20) as f64);
             let across = (d - s + 2).abs();
             let sum = d + s;
-            if radial < 22. || radius > 11.5 && (across > 9 || sum < 52 || sum > 66) {
+            if radial < 22. || radius > 11.5 && (across > 9 || !(52..=66).contains(&sum)) {
                 continue;
             }
             let ground = w.ground(x, z) - base;

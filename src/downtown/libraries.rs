@@ -30,7 +30,7 @@ fn plan(m: bool, x: i32, z: i32) -> (i32, i32) {
 // stacks. The pale T on the aerial is the plant on top of the stack wing.
 fn roof(m: bool, u: i32, v: i32) -> i32 {
     if m {
-        if u < 13 || v < 12 || (v >= 65 && u < 47 && u >= 36) {
+        if u < 13 || v < 12 || (v >= 65 && (36..47).contains(&u)) {
             82
         } else if v >= 39 && (u >= 32 || (u >= 25 && v >= 58)) {
             if (46..56).contains(&u) && v < 51 || (36..46).contains(&u) && (45..50).contains(&v) {
@@ -245,7 +245,7 @@ fn central_wall(u: i32, v: i32, y: i32, top: i32) -> &'static str {
         } else {
             GLASS
         }
-    } else if u >= 74 && v > 11 && y >= 74 && y < 79 {
+    } else if u >= 74 && v > 11 && (74..79).contains(&y) {
         BRICK
     } else if y == 74 || y == 79 || bay.rem_euclid(9) == 0 && y > 74 {
         METAL

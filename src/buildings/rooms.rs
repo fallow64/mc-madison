@@ -87,7 +87,16 @@ impl Bay {
                     put(u, 2, 1, rug);
                 }
                 put(1, 3, 1, "stripped_spruce_wood");
-                put(1, 3, 2, if key % 2 == 0 { "lantern" } else { planter });
+                put(
+                    1,
+                    3,
+                    2,
+                    if key.is_multiple_of(2) {
+                        "lantern"
+                    } else {
+                        planter
+                    },
+                );
             }
             2 | 3 => {
                 // Dining nook. Stairs face away from the tabletop.
@@ -103,7 +112,16 @@ impl Bay {
             4 if home => {
                 // A reading corner, occasionally visible between the blinds.
                 put(-1, 3, 1, "bookshelf");
-                put(-1, 3, 2, if key % 2 == 0 { "bookshelf" } else { planter });
+                put(
+                    -1,
+                    3,
+                    2,
+                    if key.is_multiple_of(2) {
+                        "bookshelf"
+                    } else {
+                        planter
+                    },
+                );
                 put(0, 3, 1, &format!("{cushion}_stairs[facing={inside}]"));
                 put(0, 2, 1, rug);
             }
@@ -118,7 +136,7 @@ impl Bay {
                 }
                 put(0, 3, 1, &format!("{cushion}_stairs[facing={inside}]"));
                 put(-1, 2, 2, if key % 4 == 1 { "lantern" } else { planter });
-                if !home || key % 4 == 0 {
+                if !home || key.is_multiple_of(4) {
                     // Thin monitor on the worktop, no functional block entity.
                     put(
                         0,
@@ -218,7 +236,7 @@ pub(super) fn detail(
                 && head > floor + 1
                 && w.get(x, head, z).contains("glass")
                 && w.get(xx, head, zz) == AIR
-                && key % 7 == 0
+                && key.is_multiple_of(7)
                 && (house || !home)
             {
                 let slat = ["birch", "pale_oak", "spruce", "poplar"][key / 7 % 4];

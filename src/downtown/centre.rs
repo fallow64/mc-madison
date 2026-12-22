@@ -127,7 +127,7 @@ pub fn detail(w: &mut World) {
         let side = if normal.0 * normal.1 != 0 {
             normal.0 * normal.1 > 0
         } else if u < 19. {
-            u < 1.2 || u > 15.8
+            !(1.2..=15.8).contains(&u)
         } else {
             v > 10. && (u > 79. || (62.0..64.3).contains(&u))
         };

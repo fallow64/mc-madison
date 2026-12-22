@@ -126,10 +126,8 @@ fn period(w: &mut World) {
             let along = x + z + 76;
             // Plant long ribbons along the fence and two shorter, curved
             // borders following the turn of the circular walk.
-            if !(1..=4).contains(&d)
-                && !(31..=60).contains(&r)
-                && !(along.abs() < 4 && (554..=565).contains(&x) && z <= -633)
-            {
+            let curved_border = along.abs() < 4 && (554..=565).contains(&x) && z <= -633;
+            if !((1..=4).contains(&d) || (31..=60).contains(&r) || curved_border) {
                 continue;
             }
             if x - z < 1188 || x - z > 1228 || x + z < -84 || d <= 0 {
@@ -353,7 +351,7 @@ fn residential(w: &mut World) {
         }
         let [x0, z0] = ring[0].map(|v| v.round() as i32);
         let seed = (x0 * 73 + z0 * 31).unsigned_abs() as usize;
-        if seed % 5 == 0 {
+        if seed.is_multiple_of(5) {
             continue;
         }
         let lo = ring.iter().map(|p| p[1].ceil() as i32).min().unwrap();
@@ -423,7 +421,7 @@ fn residential(w: &mut World) {
         for (i, (x, z)) in bed.into_iter().enumerate() {
             let g = w.ground(x, z);
             let plant = match i {
-                0 if seed % 4 == 0 => "flowering_azalea",
+                0 if seed.is_multiple_of(4) => "flowering_azalea",
                 0 => "azalea",
                 3 => "fern",
                 _ if brightness < 75 => "fern",

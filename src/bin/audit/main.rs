@@ -367,7 +367,7 @@ fn audit(rows: &[Row; 3], cz: i32, states: &[State], r: &mut Report) {
                             [x, y, z + 1],
                             [x, y, z - 1],
                         ]
-                        .map(|p| get(p));
+                        .map(&get);
                         let isolated = neighbors.iter().all(|s| s.kind == "empty");
                         r.hit(
                             if isolated {

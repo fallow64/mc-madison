@@ -9,11 +9,11 @@ const CREAM: &str = "smooth_sandstone";
 const BULB: &str = "ochre_froglight";
 const GLASS: &str = "gray_stained_glass";
 
-fn front(w: &mut World, x: f64, y: f64, z: i32, width: f32, height: f32, text: &str, color: &str) {
+fn front(w: &mut World, x: f64, y: f64, z: i32, size: [f32; 2], text: &str, color: &str) {
     w.inscription(
         [x, y, z as f64 - 0.035],
         [180., 0.],
-        [width, height],
+        size,
         text,
         color,
         false,
@@ -109,13 +109,12 @@ pub fn detail(w: &mut World) {
             mid,
             g as f64 + 4.12,
             z,
-            if ice { 3.4 } else { 4. },
-            3.,
+            [if ice { 3.4 } else { 4. }, 3.],
             name,
             color,
         );
         if ice {
-            front(w, 1027., g as f64 + 3.2, z, 1.9, 1.9, "ICE CREAM", color);
+            front(w, 1027., g as f64 + 3.2, z, [1.9, 1.9], "ICE CREAM", color);
         }
     }
     let g = w.ground(1018, -179);
@@ -251,8 +250,7 @@ fn marquee(w: &mut World, g: i32) {
             x as f64 + 0.5,
             y + 3.28,
             -175,
-            0.95,
-            1.55,
+            [0.95, 1.55],
             "JUL 30",
             "#FFF2CC",
         );
@@ -261,20 +259,26 @@ fn marquee(w: &mut World, g: i32) {
             x as f64 + 0.5,
             y + 2.35,
             -175,
-            0.83,
-            1.28,
+            [0.83, 1.28],
             "8 PM",
             "#FFF2CC",
         );
     }
-    front(w, 1018.5, y + 7.04, -178, 4.25, 3.65, "MAJESTIC", "#FFF1B6");
+    front(
+        w,
+        1018.5,
+        y + 7.04,
+        -178,
+        [4.25, 3.65],
+        "MAJESTIC",
+        "#FFF1B6",
+    );
     front(
         w,
         1018.5,
         y + 6.13,
         -178,
-        2.25,
-        2.7,
+        [2.25, 2.7],
         "EMILY ANN ROBERTS",
         "#641E20",
     );
@@ -283,12 +287,19 @@ fn marquee(w: &mut World, g: i32) {
         1018.5,
         y + 5.18,
         -178,
-        2.15,
-        2.35,
+        [2.15, 2.35],
         "JUL 30   •   8 PM",
         "#641E20",
     );
-    front(w, 1018.5, y + 3.22, -176, 1.8, 1.8, "BOX OFFICE", "#701F18");
+    front(
+        w,
+        1018.5,
+        y + 3.22,
+        -176,
+        [1.8, 1.8],
+        "BOX OFFICE",
+        "#701F18",
+    );
     for (x, yaw) in [(1013.96, 90.), (1023.04, -90.)] {
         w.inscription(
             [x, y + 7.18, -176.],

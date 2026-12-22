@@ -233,7 +233,7 @@ pub fn fit(
                 1 => u,
                 _ => u.min(v),
             };
-            if span < 1. || span > 38. {
+            if !(1.0..=38.0).contains(&span) {
                 continue;
             }
             let rise: Vec<_> = uv

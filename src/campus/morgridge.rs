@@ -44,13 +44,13 @@ fn envelope() -> Plan {
 fn occupied(f: usize, u: i32, v: i32) -> bool {
     match f {
         // Recessed glass under the two-storey wings and corner pilotis.
-        0 => u >= 4 && v >= 5 && v <= 85 && u <= 72 && u + v >= 21 && (v <= 51 || u <= 36),
+        0 => u >= 4 && (5..=85).contains(&v) && u <= 72 && u + v >= 21 && (v <= 51 || u <= 36),
         1 => u + v >= 19 && u <= 77,
         2..=5 => {
             u + v >= 19 && u <= 7 + v * 3 && v <= 81 && (v <= 48 || u <= 34) && 5 * u + 2 * v >= 105
         }
         // The prairie terrace faces south. Leave the east seminar wing.
-        6 => occupied(5, u, v) && v <= 55 && u >= 10 && u <= 69,
+        6 => occupied(5, u, v) && v <= 55 && (10..=69).contains(&u),
         _ => false,
     }
 }
@@ -165,12 +165,12 @@ fn roof(w: &mut World, u: i32, v: i32, y: i32, rim: bool) {
                 },
             );
         }
-    } else if (y == 102 && ((v < 18 && u >= 24) || (u >= 42 && v <= 34) || (v >= 46 && u >= 14)))
-        || (y == 97 && (v >= 60 && u <= 12 || u >= 72))
+    } else if ((y == 102 && ((v < 18 && u >= 24) || (u >= 42 && v <= 34) || (v >= 46 && u >= 14)))
+        || (y == 97 && (v >= 60 && u <= 12 || u >= 72)))
+        && v % 4 != 0
+        && u % 12 != 0
     {
-        if v % 4 != 0 && u % 12 != 0 {
-            put(w, u, y + 1, v, "daylight_detector");
-        }
+        put(w, u, y + 1, v, "daylight_detector");
     }
 }
 

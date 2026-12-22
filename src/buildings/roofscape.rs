@@ -684,7 +684,7 @@ pub fn build(
         let pale = if surface > 0 {
             surface < 145
         } else {
-            (background < 145) ^ (seed % 3 == 0)
+            (background < 145) ^ seed.is_multiple_of(3)
         };
         let mut pad = Pad { center, y, axis };
         if (seed + placed.len()) % 2 == 1 {
@@ -779,7 +779,9 @@ pub fn build(
                 if !pad.clear(w, &r, 1, 1) {
                     continue;
                 }
-                let long = !residential && (seed + placed.len()) % 3 != 0 && pad.clear(w, &r, 2, 1);
+                let long = !residential
+                    && !(seed + placed.len()).is_multiple_of(3)
+                    && pad.clear(w, &r, 2, 1);
                 pad.chiller(w, long, pale)
             }
         }

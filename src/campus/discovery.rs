@@ -191,9 +191,8 @@ fn discovery(w: &mut World, plan: &Plan) {
         .filter(|&(x, z)| {
             let east = match z {
                 ..=-71 => -1158,
-                ..=-56 => -1157,
-                ..=-48 => -1160,
-                ..=-24 => -1156,
+                -70..=-56 => -1157,
+                -47..=-24 => -1156,
                 _ => -1160,
             };
             (-1253..=east).contains(&x) && z >= -88
@@ -236,7 +235,7 @@ fn discovery(w: &mut World, plan: &Plan) {
             let vertical = if side {
                 (-85..=-74).contains(&z) || (-46..=-25).contains(&z)
             } else {
-                z < -85 && (x < -1223 || x > -1190)
+                z < -85 && !(-1223..=-1190).contains(&x)
             };
             let pier = along.rem_euclid(6) == 0;
             for h in 1..=20 {

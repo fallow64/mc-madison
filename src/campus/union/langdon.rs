@@ -593,7 +593,7 @@ fn east(w: &mut World) {
     }
     for x in -491..=-471 {
         w.set(x, 78, -391, SILL);
-        if x < -487 || x > -475 {
+        if !(-487..=-475).contains(&x) {
             w.set(x, 68, -391, SILL);
         }
     }
@@ -792,11 +792,10 @@ fn west(w: &mut World) {
                 let b = if edge {
                     if y == 69 || y == 74 {
                         ASHLAR
-                    } else if (76..=77).contains(&y) && grid % 4 != 0 {
-                        GLAZING
-                    } else if (66..=68).contains(&y) && grid % 5 != 0 {
-                        GLAZING
-                    } else if box_office && grid % 4 < 2 && (71..=73).contains(&y) {
+                    } else if ((76..=77).contains(&y) && grid % 4 != 0)
+                        || ((66..=68).contains(&y) && grid % 5 != 0)
+                        || (box_office && grid % 4 < 2 && (71..=73).contains(&y))
+                    {
                         GLAZING
                     } else {
                         STONE

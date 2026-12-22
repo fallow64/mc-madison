@@ -205,7 +205,7 @@ fn field(c: &mut Column, t: &[String]) {
     }
     let paint = if (a == 25 && b <= 56) || (b == 56 && a <= 25) || (a <= 24 && b == 46) {
         WHITE
-    } else if a <= 24 && b >= 47 && b <= 55 {
+    } else if a <= 24 && (47..=55).contains(&b) {
         if word("WISCONSIN", 24 - u * v.signum(), 51 - b) {
             WHITE
         } else {
@@ -213,11 +213,12 @@ fn field(c: &mut Column, t: &[String]) {
         }
     } else if let Some(color) = logo(v + 7, 4 - u) {
         color
-    } else if u * v > 0 && conference(28 - v * u.signum(), a - 10) {
+    } else if (u * v > 0 && conference(28 - v * u.signum(), a - 10))
+        || (matches!(a, 27 | 31) && b <= 30)
+        || (b == 30 && (27..=31).contains(&a))
+    {
         WHITE
-    } else if a == 27 && b <= 30 || a == 31 && b <= 30 || b == 30 && (27..=31).contains(&a) {
-        WHITE
-    } else if a >= 27 && a <= 31 && b <= 29 {
+    } else if (27..=31).contains(&a) && b <= 29 {
         "light_gray_concrete"
     } else if a >= 31 && b < 42 {
         RED
@@ -658,7 +659,7 @@ fn north(c: &mut Column, r: i32) {
             c.put(64 + rise / 2, SILVER);
         }
     }
-    if (88..=90).contains(&r) && a >= 4 && a <= 37 && a % 12 <= 1 {
+    if (88..=90).contains(&r) && (4..=37).contains(&a) && a % 12 <= 1 {
         c.span(66, 84, STEEL);
     }
     if (86..=91).contains(&r) && a <= 37 {
@@ -777,7 +778,7 @@ fn south(c: &mut Column) {
         if v <= 93 {
             let h = 76 + (v - 81) / 2;
             c.span(76, h, FLOOR);
-            if !aisle && v >= 83 && v <= 92 {
+            if !aisle && (83..=92).contains(&v) {
                 c.put(
                     h + 1,
                     if v % 2 == 0 {
@@ -826,7 +827,7 @@ fn south(c: &mut Column) {
                 c.put(87, LED);
                 c.put(89, RAIL)
             }
-            if v >= 94 && v <= 99 && !aisle {
+            if (94..=99).contains(&v) && !aisle {
                 c.span(89, 89 + (v - 94) / 2, FLOOR);
                 c.put(90 + (v - 94) / 2, "red_nether_brick_slab")
             }

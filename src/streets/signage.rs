@@ -63,29 +63,30 @@ fn read_streets(mut crossings: Option<&mut HashSet<(i32, i32)>>) -> Vec<Segment>
         let Some(name) = tags["name"].as_str() else {
             continue;
         };
-        if !matches!(
-            tags["highway"].as_str(),
-            Some(
-                "primary"
-                    | "secondary"
-                    | "tertiary"
-                    | "residential"
-                    | "living_street"
-                    | "unclassified"
-                    | "pedestrian"
-                    | "trunk"
-            )
-        ) && !(tags["highway"].is_string()
-            && matches!(
-                name,
-                "East Campus Mall"
-                    | "Southwest Path"
-                    | "Capital City State Trail"
-                    | "Howard Temin Lakeshore Path"
-                    | "Brittingham Park Path"
-                    | "Campus Drive Pedestrian & Bicycle Path"
-            ))
-        {
+        let Some(highway) = tags["highway"].as_str() else {
+            continue;
+        };
+        let street = matches!(
+            highway,
+            "primary"
+                | "secondary"
+                | "tertiary"
+                | "residential"
+                | "living_street"
+                | "unclassified"
+                | "pedestrian"
+                | "trunk"
+        );
+        let path = matches!(
+            name,
+            "East Campus Mall"
+                | "Southwest Path"
+                | "Capital City State Trail"
+                | "Howard Temin Lakeshore Path"
+                | "Brittingham Park Path"
+                | "Campus Drive Pedestrian & Bicycle Path"
+        );
+        if !street && !path {
             continue;
         }
         let points: Vec<[f64; 2]> = serde_json::from_value(way["points"].clone()).unwrap();

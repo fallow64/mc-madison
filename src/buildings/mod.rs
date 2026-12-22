@@ -365,9 +365,7 @@ fn build(
     let valid = typical || tower.is_some();
     let top = if let Some(tall) = tower {
         tall
-    } else if typical {
-        peak
-    } else if cottage && readings.len() * 9 >= area && peak >= base + 4 {
+    } else if typical || (cottage && readings.len() * 9 >= area && peak >= base + 4) {
         peak
     } else {
         base + expected
@@ -400,7 +398,7 @@ fn build(
             && !ramp
             && highrise
             && matches!(typ, "office" | "commercial")
-            && seed % 3 == 0;
+            && seed.is_multiple_of(3);
     let prewar = historic || (1..1946).contains(&lot.year);
     let wall = if refwall {
         site.photo.wall.as_str()
@@ -697,10 +695,10 @@ fn build(
         && !museum
         && !capitol
         && (design == "tower"
-            || historic && seed % 2 == 0
+            || historic && seed.is_multiple_of(2)
             || !refwall && highrise && !residential && seed % 5 == 1);
     // Use a quiet whole-building accent where two finishes are recorded.
-    let panel_material = accent.unwrap_or_else(|| {
+    let panel_material = accent.unwrap_or({
         if masonry {
             if prewar {
                 "polished_granite"
@@ -800,7 +798,7 @@ fn build(
             && d >= 3
             && y >= top
             && y < 188
-            && (lot.fireplace || prewar && seed % 3 != 0 || y + 2 <= raw[idx(x, z)])
+            && (lot.fireplace || prewar && !seed.is_multiple_of(3) || y + 2 <= raw[idx(x, z)])
             && chimney.is_none()
             && near.iter().all(|&i| (heights[i] - y).abs() <= 1)
         {
@@ -970,7 +968,7 @@ fn build(
                     } else if house
                         && corner < 0.85 * step
                         && len >= 9. * step
-                        && (prewar || seed % 4 == 0)
+                        && (prewar || seed.is_multiple_of(4))
                     {
                         trim
                     } else {
@@ -1004,7 +1002,7 @@ fn build(
                     if y - floor_y < 3 {
                         wall
                     } else if ground_story && lobby == 4 && level == 1 && y - floor_y >= 4 {
-                        if historic || masonry || style.sash() && seed % 2 == 0 {
+                        if historic || masonry || style.sash() && seed.is_multiple_of(2) {
                             trim
                         } else {
                             wall
@@ -1018,7 +1016,10 @@ fn build(
                     && !curtain
                     && ((period >= 4 && !ground_story) || (house && ground_story && lobby == 4))
                 {
-                    if historic || masonry && !museum || house && style.sash() && seed % 2 == 0 {
+                    if historic
+                        || masonry && !museum
+                        || house && style.sash() && seed.is_multiple_of(2)
+                    {
                         trim
                     } else {
                         wall

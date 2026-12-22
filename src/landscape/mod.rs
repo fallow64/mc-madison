@@ -467,7 +467,7 @@ fn grow(w: &mut World, sites: &mut Sites, x: i32, z: i32, height: i32, species: 
             let width = if k == 0 && limbs == 0 {
                 r
             } else {
-                (r * 3 / 5).max(2) + i32::from(full && r < 8 && variant % 3 == 0)
+                (r * 3 / 5).max(2) + i32::from(full && r < 8 && variant.is_multiple_of(3))
             };
             let width_z = if full && variant % 4 == 1 {
                 (width - 1).max(2)
@@ -745,14 +745,14 @@ fn understory(w: &mut World, beds: &[Planting], taken: &[u8]) {
                     continue;
                 }
                 if bed == Wood {
-                    if roll < 9 && patch % 5 == 0 {
+                    if roll < 9 && patch.is_multiple_of(5) {
                         "azalea"
                     } else if roll < 24 {
                         "fern"
                     } else {
                         "short_grass"
                     }
-                } else if patch % 4 != 0 && roll < 14 {
+                } else if !patch.is_multiple_of(4) && roll < 14 {
                     ["oxeye_daisy", "dandelion", "azure_bluet", "cornflower"]
                         [(patch / 4 % 4) as usize]
                 } else {
@@ -957,6 +957,13 @@ fn tree_wells(w: &mut World, trees: &[(i32, i32, i32)]) {
     }
     eprintln!("{count} street tree grates");
 }
+
+pub(crate) fn shore_and_gardens(w: &mut World) {
+    lakes::detail(w);
+    parkshore::detail(w);
+    gardens::detail(w);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -969,10 +976,4 @@ mod tests {
         assert!(samples.iter().all(|v| (64.0..=82.0).contains(v)));
         assert_eq!((samples[0], samples[80]), (64., 82.));
     }
-}
-
-pub(crate) fn shore_and_gardens(w: &mut World) {
-    lakes::detail(w);
-    parkshore::detail(w);
-    gardens::detail(w);
 }

@@ -122,7 +122,7 @@ pub fn detail(w: &mut World) {
                     if y < 70 && matches!(w.get(x, y, z), "dirt" | "stone" | "smooth_sandstone") {
                         continue;
                     }
-                    let material = if y >= 106 && y <= 110 && (u <= 2 || u >= 61) && d < back {
+                    let material = if (106..=110).contains(&y) && (u <= 2 || u >= 61) && d < back {
                         BUFF
                     } else if jamb && d >= back + 80 {
                         if !(78..109).contains(&y) {

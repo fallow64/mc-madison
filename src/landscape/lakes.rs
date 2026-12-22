@@ -97,7 +97,7 @@ fn bank(x: i32, z: i32) -> Bank {
     // than Law Park, John Nolen Drive, the Union and the downtown seawalls.
     if z > 850 && x < 310 {
         Bank::Bay
-    } else if z < -400 && (x < -690 || x > 700) {
+    } else if z < -400 && !(-690..=700).contains(&x) {
         Bank::Woods
     } else {
         Bank::Stone
@@ -130,7 +130,7 @@ fn shore(w: &mut World, x: i32, z: i32, level: i32, beaches: &Beaches) {
         if y > level && w.get(x, level, z) == "dirt" {
             w.set(x, level, z, rock);
         }
-        if y == level && patch(x, z + 17, 4) > 0.54 && h % 5 != 0 {
+        if y == level && patch(x, z + 17, 4) > 0.54 && !h.is_multiple_of(5) {
             w.set(
                 x,
                 y + 1,
@@ -142,7 +142,8 @@ fn shore(w: &mut World, x: i32, z: i32, level: i32, beaches: &Beaches) {
                 },
             );
         }
-    } else if y == level && w.get(x, y, z) == "grass_block" && clump > 0.58 && h % 3 != 0 {
+    } else if y == level && w.get(x, y, z) == "grass_block" && clump > 0.58 && !h.is_multiple_of(3)
+    {
         // This cell shares a horizontal face with a source at soil height.
         w.set(x, y + 1, z, "sugar_cane");
         if h % 5 < 3 {
@@ -201,7 +202,7 @@ fn goodspeed_shore(w: &mut World) {
                     w.set(x, 62, z, "smooth_stone_slab");
                 }
             }
-            if bed && grain(x, z) % 3 == 0 {
+            if bed && grain(x, z).is_multiple_of(3) {
                 w.set(x, 61, z, "azalea");
             }
         }

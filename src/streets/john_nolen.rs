@@ -83,7 +83,7 @@ fn tunnel(w: &mut World) {
             let bay = (along + 6.).rem_euclid(12.);
             let column = portal || (covered && (bay - 6.).abs() < 1.);
             // Keep the two lane lines one diagonal pixel wide each.
-            let paint = if a < 1.1 || a > 11.95 {
+            let paint = if !(1.1..=11.95).contains(&a) {
                 "smooth_stone"
             } else if a < 1.8 {
                 "yellow_concrete"
@@ -96,9 +96,9 @@ fn tunnel(w: &mut World) {
             w.set(x, 58, z, "polished_andesite");
             w.set(x, 59, z, paint);
             for y in 60..=64 {
-                let block = if (a < 1.1 || a > 11.95) && y == 60 {
+                let block = if !(1.1..=11.95).contains(&a) && y == 60 {
                     "polished_andesite"
-                } else if column && (a < 1.1 || a > 11.95) {
+                } else if column && !(1.1..=11.95).contains(&a) {
                     "smooth_quartz"
                 } else if covered && a > 12.65 {
                     if y == 62 {
@@ -295,10 +295,8 @@ fn causeway(w: &mut World) {
                 if bridge && (edge < 1.3 || offset < 1.) {
                     w.set(x, y + 1, z, "smooth_stone");
                     rails.insert((x, y + 2, z));
-                } else if median {
-                    if gap < 1. || offset > -0.8 {
-                        w.set(x, y + 1, z, "smooth_stone_slab");
-                    }
+                } else if median && (gap < 1. || offset > -0.8) {
+                    w.set(x, y + 1, z, "smooth_stone_slab");
                 }
             }
             // Twin luminaires on the median. On the open spans use the

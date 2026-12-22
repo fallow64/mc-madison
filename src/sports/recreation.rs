@@ -347,7 +347,7 @@ fn labahn(w: &mut World, p: &Plan, x: i32, z: i32) {
     let front = v <= -37 || u >= 25;
     let entry = (x == -467 && z == 313) || (u >= 39 && (-34..=-29).contains(&v));
     let top = if v < -32 || u.abs() > 21 { 74 } else { 76 };
-    let bay = if v < -36 || v > 33 { u } else { v };
+    let bay = if !(-36..=33).contains(&v) { u } else { v };
     let aisle = if b > 27 {
         a <= 1 || a == 11
     } else {
@@ -453,9 +453,7 @@ fn labahn(w: &mut World, p: &Plan, x: i32, z: i32) {
             STEEL
         } else if y == 68 && (14..=15).contains(&d) {
             RED
-        } else if y == 69 && d == 15 && bay % 5 == 0 {
-            LIGHT
-        } else if y == top - 1 && v < -32 && u % 6 == 0 {
+        } else if (y == 69 && d == 15 && bay % 5 == 0) || (y == top - 1 && v < -32 && u % 6 == 0) {
             LIGHT
         } else {
             AIR
