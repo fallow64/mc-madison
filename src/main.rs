@@ -61,6 +61,7 @@ fn main() {
     streets::grade::finish(&mut w);
     streets::rails::detail(&mut w);
     world::finish::complete(&mut w);
+    w.finish_cars();
 
     let spawn = downtown::capitol::arrival(&w);
     eprintln!("Spawn {spawn:?}, {} states", w.palette.len());

@@ -3,6 +3,7 @@ pub(crate) mod finish;
 pub(crate) mod gis;
 pub(crate) mod glyph;
 mod lettering;
+pub(crate) mod models;
 use crate::save;
 use std::collections::HashMap;
 pub(crate) const R: i32 = 1856;
@@ -26,6 +27,8 @@ fn orthophoto() -> image::RgbImage {
     photo
 }
 pub(crate) struct World {
+    cars: Vec<models::Car>,
+    pub(crate) parts: Vec<models::Part>,
     pub(crate) lettering: Vec<lettering::Lettering>,
     pub(crate) signs: std::collections::BTreeMap<(i32, i32, i32), save::Sign>,
     pub(crate) blocks: Vec<[u16; 192]>,
@@ -46,6 +49,8 @@ pub(crate) struct World {
 impl World {
     pub(crate) fn new() -> Self {
         let mut w = World {
+            cars: vec![],
+            parts: vec![],
             lettering: vec![],
             signs: Default::default(),
             blocks: vec![[0; 192]; N],

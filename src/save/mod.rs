@@ -57,6 +57,22 @@ impl Sign {
 #[derive(Default)]
 struct Nbt(Vec<u8>);
 impl Nbt {
+    fn display(&mut self, id: &str, index: usize, pos: [f64; 3]) {
+        self.string("id", id);
+        let namespace = match id {
+            "minecraft:text_display" => 0x8654414eu32,
+            "minecraft:item_display" => 0x8654414fu32,
+            _ => unreachable!(),
+        };
+        self.tag(11, "UUID");
+        for a in [4, 0x4d414449, 0x534f4e26, namespace, index as u32 + 1] {
+            self.0.extend(a.to_be_bytes());
+        }
+        self.list("Pos", 6, 3);
+        for a in pos {
+            self.0.extend(a.to_be_bytes());
+        }
+    }
     fn utf(&mut self, s: &str) {
         // Java modified UTF-8 uses separate three-byte sequences for
         // surrogate pairs. Business names can contain non-ASCII characters.
@@ -394,7 +410,7 @@ pub fn save(dir: &str, spawn: [i32; 3], world: &crate::World) {
     let region = dir.join("dimensions/minecraft/overworld/region");
     fs::create_dir_all(&region).unwrap();
     settings(dir);
-    labels(dir, world, now);
+    write_entities(dir, world, now);
     (-4..=3)
         .into_par_iter()
         .flat_map(|rz| (-4..=3).into_par_iter().map(move |rx| (rx, rz)))
@@ -447,20 +463,24 @@ fn put_chunk(file: &mut Vec<u8>, i: usize, now: i64, bytes: Vec<u8>) {
     file.extend(bytes);
     file.resize(end, 0);
 }
-fn labels(dir: &Path, w: &crate::World, now: i64) {
+fn write_entities(dir: &Path, w: &crate::World, now: i64) {
     use std::collections::BTreeMap;
     let dir = dir.join("dimensions/minecraft/overworld/entities");
     fs::create_dir_all(&dir).unwrap();
     let mut chunks = BTreeMap::new();
+    let chunk = |[x, _, z]: [f64; 3]| ((x.floor() as i32) >> 4, (z.floor() as i32) >> 4);
     for (i, l) in w.lettering.iter().enumerate() {
-        let [x, _, z] = l.pos;
         chunks
-            .entry(((x.floor() as i32) >> 4, (z.floor() as i32) >> 4))
-            .or_insert_with(Vec::new)
-            .push((i, l));
+            .entry(chunk(l.pos))
+            .or_insert_with(|| (Vec::new(), Vec::new()))
+            .0
+            .push(i);
+    }
+    for (i, p) in w.parts.iter().enumerate() {
+        chunks.entry(chunk(p.pos)).or_default().1.push(i);
     }
     let mut files = BTreeMap::new();
-    for ((x, z), list) in chunks {
+    for ((x, z), (labels, parts)) in chunks {
         let mut n = Nbt::default();
         n.compound("");
         n.int("DataVersion", VERSION);
@@ -469,7 +489,11 @@ fn labels(dir: &Path, w: &crate::World, now: i64) {
             n.0.extend(v.to_be_bytes());
         }
         let board = (x, z) == (-1, 2);
-        n.list("Entities", 10, list.len() + if board { 4 } else { 0 });
+        n.list(
+            "Entities",
+            10,
+            labels.len() + parts.len() + if board { 4 } else { 0 },
+        );
         if board {
             for i in 0i32..4 {
                 let x = -12 + i % 2;
@@ -500,22 +524,25 @@ fn labels(dir: &Path, w: &crate::World, now: i64) {
                 n.end();
             }
         }
-        for (i, l) in list {
-            n.string("id", "minecraft:text_display");
-            n.tag(11, "UUID");
-            for a in [
-                4,
-                0x4d414449,
-                0x534f4e26,
-                0x8654414eu32 as i32,
-                i as i32 + 1,
-            ] {
+        for i in parts {
+            let part = &w.parts[i];
+            n.display("minecraft:item_display", i, part.pos);
+            n.compound("item");
+            n.string("id", &format!("minecraft:{}", part.material));
+            n.int("count", 1);
+            n.end();
+            n.string("item_display", "none");
+            n.tag(5, "view_range");
+            n.0.extend(part.range.to_be_bytes());
+            n.list("transformation", 5, 16);
+            for a in part.transform {
                 n.0.extend(a.to_be_bytes());
             }
-            n.list("Pos", 6, 3);
-            for a in l.pos {
-                n.0.extend(a.to_be_bytes())
-            }
+            n.end();
+        }
+        for i in labels {
+            let l = &w.lettering[i];
+            n.display("minecraft:text_display", i, l.pos);
             n.list("Rotation", 5, 2);
             for a in l.angles {
                 n.0.extend(a.to_be_bytes())
