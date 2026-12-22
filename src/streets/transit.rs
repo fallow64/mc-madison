@@ -268,23 +268,55 @@ impl Row {
         }
     }
 
-    // A two-metre silhouette. Explicit connections matter in generated
-    // chunks. Join the coloured frame to the dark rear post and saddle.
-    fn bike(self, w: &mut World, i: i32, wood: &str) {
+    fn bike(self, w: &mut World, i: i32, paint: &'static str) {
         let (x, z) = self.at(i, 0);
         let (u, v) = self.at(i, 1);
-        let y = w.ground(x, z);
-        let front = DIR[self.dir].2;
-        let back = DIR[(self.dir + 2) % 4].2;
-        w.set(x, y + 1, z, &format!("{wood}_fence[{front}=true]"));
-        w.set(x, y + 2, z, "flower_pot");
-        w.set(
-            u,
-            y + 1,
-            v,
-            &format!("polished_blackstone_wall[{back}=low]"),
+        let y = w.ground(x, z) + 1;
+        w.set(x, y, z, "barrier");
+        w.set(u, y, v, "barrier");
+        let mut m = w.model(
+            x,
+            y,
+            z,
+            (self.dir as f32 - 1.) * std::f32::consts::FRAC_PI_2,
+            0.85,
         );
-        w.set(u, y + 2, v, "black_carpet");
+        // The record fills 15 by 10 pixels in 26.3. Scale both axes to a 68 cm tire.
+        for axle in [-0.07, 1.07] {
+            m.put("music_disc_13", [axle, 0.34, 0.], [0.725, 1.088, 1.35]);
+        }
+        for (a, b) in [
+            ([-0.07, 0.34], [0.32, 0.85]),
+            ([-0.07, 0.34], [0.46, 0.32]),
+            ([0.46, 0.32], [0.30, 0.93]),
+            ([0.46, 0.32], [0.91, 0.82]),
+            ([0.32, 0.82], [0.91, 0.82]),
+            ([1.07, 0.34], [0.85, 1.06]),
+        ] {
+            m.rod(paint, a, b, 0., 0.07);
+        }
+        m.put("black_concrete", [0.29, 0.96, 0.], [0.28, 0.085, 0.17]);
+        m.put("black_concrete", [0.85, 1.08, 0.], [0.065, 0.065, 0.56]);
+        if paint == "white_concrete" {
+            m.put("red_concrete", [0.02, 0.79, 0.], [0.45, 0.13, 0.18]);
+            m.put("gray_concrete", [1.12, 0.92, 0.], [0.32, 0.24, 0.37]);
+        }
+    }
+
+    fn pedestal(self, w: &mut World, i: i32) {
+        let (x, z) = self.at(i, 0);
+        let y = w.ground(x, z) + 1;
+        w.set(x, y, z, "barrier");
+        let mut m = w.model(
+            x,
+            y,
+            z,
+            (self.dir as f32 - 1.) * std::f32::consts::FRAC_PI_2,
+            0.85,
+        );
+        m.put("gray_concrete", [0., 0.05, 0.], [0.55, 0.1, 0.94]);
+        m.put("polished_andesite", [0., 0.42, 0.26], [0.26, 0.78, 0.16]);
+        m.put("red_concrete", [0., 0.85, 0.26], [0.29, 0.13, 0.19]);
     }
 }
 
@@ -335,11 +367,9 @@ fn dock(w: &mut World, paths: &mut Paths, x: i32, z: i32, name: &str) -> bool {
             "white",
         );
         for i in 1..width {
-            let (p, q) = row.at(i, 0);
+            row.pedestal(w, i);
             if i % 2 == 1 {
-                row.bike(w, i, "crimson");
-            } else {
-                w.set(p, y + 1, q, "andesite_wall");
+                row.bike(w, i, "white_concrete");
             }
         }
         return true;
@@ -388,7 +418,7 @@ fn point_bike(w: &mut World, paths: &mut Paths, x: i32, z: i32) -> bool {
                             paths.insert(row.at(i, j));
                         }
                     }
-                    row.bike(w, 0, "warped");
+                    row.bike(w, 0, "cyan_concrete");
                     return true;
                 }
             }
@@ -434,7 +464,15 @@ fn corral(w: &mut World, paths: &mut Paths, ring: &[Point], capacity: usize) -> 
             row.reserve_aisle(paths, 1 + i32::from(bike));
             racks += 1;
             if bike {
-                row.bike(w, 1, if bikes % 2 == 0 { "acacia" } else { "warped" });
+                row.bike(
+                    w,
+                    1,
+                    if bikes % 2 == 0 {
+                        "orange_concrete"
+                    } else {
+                        "cyan_concrete"
+                    },
+                );
                 bikes += 1;
             }
         }

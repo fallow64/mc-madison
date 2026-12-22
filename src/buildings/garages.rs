@@ -237,7 +237,7 @@ impl Site {
             if stall && matches!(u.rem_euclid(4), 1 | 2) && row % 10 <= 4 {
                 bays.entry((u.div_euclid(4), v.signum(), row / 10))
                     .or_insert_with(Vec::new)
-                    .push((x, z, row % 10));
+                    .push((x, z));
             }
             for i in 0..=self.rises {
                 let y = first + 4 * i;
@@ -317,12 +317,12 @@ impl Site {
                 if seed >= if y == top { 29 } else { 54 } {
                     continue;
                 }
-                if spots.iter().all(|&(x, z, _)| {
+                if spots.iter().all(|&(x, z)| {
                     w.get(x, y, z) == ROAD && (1..=3).all(|h| w.get(x, y + h, z) == AIR)
                 }) {
-                    for &(x, z, end) in &spots {
-                        car(w, x, y, z, end, seed);
-                    }
+                    let (c, s) = self.axis();
+                    let yaw = s.atan2(c) + if side > 0 { std::f64::consts::PI } else { 0. };
+                    w.park_car(spots.clone(), y + 1, yaw as f32, (seed as u32) * 257);
                 }
             }
         }
@@ -481,25 +481,6 @@ impl Site {
                 "white",
             );
         }
-    }
-}
-
-fn car(w: &mut World, x: i32, y: i32, z: i32, i: i32, seed: i32) {
-    let (paint, roof) = [
-        ("smooth_quartz_slab", "white_carpet"),
-        ("polished_blackstone_slab", "black_carpet"),
-        ("deepslate_tile_slab", "blue_carpet"),
-        ("smooth_stone_slab", "light_gray_carpet"),
-        ("nether_brick_slab", "red_carpet"),
-        ("polished_andesite_slab", "gray_carpet"),
-    ][seed as usize % 6];
-    if i == 1 || i == 4 {
-        w.set(x, y + 1, z, "blackstone");
-        w.set(x, y + 2, z, paint);
-    } else {
-        w.set(x, y + 1, z, &format!("{paint}[type=top]"));
-        w.set(x, y + 2, z, "gray_stained_glass");
-        w.set(x, y + 3, z, roof);
     }
 }
 

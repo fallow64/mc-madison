@@ -227,6 +227,11 @@ fn street_item(w: &mut World, origin: Site, kind: &str, t: &Value) -> bool {
                     {
                         continue;
                     }
+                    // The sign projects one block toward the street. Keep a
+                    // waiting passenger's space clear of the bus beyond it.
+                    if stop && !p.offset(0, 2).open(w, y) {
+                        continue;
+                    }
                     let verge = matches!(
                         p.floor(w),
                         "grass_block" | "moss_block" | "stone" | "gravel"
@@ -433,13 +438,36 @@ pub fn detail(w: &mut World) {
             items.push((p, t))
         }
     }
+    // Try one stop per corridor first, then use alternate corridors if
+    // terrain or other structures leave too little level asphalt.
     let mut buses = 0;
-    for (suffix, dir, street) in [("(WB)", 3, "University"), ("(EB)", 1, "W Johnson")] {
+    for (street, dir, display) in [
+        ("University", 3, "UNIVERSITY"),
+        ("W Johnson", 1, "W JOHNSON"),
+        ("S Park", 0, "S PARK"),
+        ("Regent", 3, "REGENT"),
+        ("N Lake", 0, "N LAKE"),
+        ("W Dayton", 1, "W DAYTON"),
+        ("Linden", 1, "LINDEN"),
+        ("N Randall", 2, "N RANDALL"),
+        ("N Park", 2, "N PARK"),
+        ("Drake", 3, "DRAKE"),
+        ("N Charter", 0, "N CHARTER"),
+        ("Langdon", 1, "LANGDON"),
+        ("Regent", 1, "REGENT"),
+        ("S Park", 2, "S PARK"),
+    ] {
+        let suffix = ["(NB)", "(EB)", "(SB)", "(WB)"][dir];
         if stops.iter().any(|(p, t)| {
             let name = t["name"].as_str().unwrap_or("");
-            name.starts_with(street) && name.ends_with(suffix) && bus(w, Site { dir, ..*p })
+            name.starts_with(street)
+                && name.ends_with(suffix)
+                && bus(w, Site { dir, ..*p }, display)
         }) {
-            buses += 1
+            buses += 1;
+            if buses == 7 {
+                break;
+            }
         }
     }
     let arterial = traffic(w);
@@ -485,47 +513,15 @@ pub(crate) fn parked(w: &mut World, x: i32, z: i32, dir: usize, seed: u32) {
 }
 
 fn car(w: &mut World, p: Site, seed: u32, diagonal: bool) {
-    let (paint, roof) = [
-        ("smooth_quartz_slab", "white_carpet"),
-        ("polished_andesite_slab", "light_gray_carpet"),
-        ("polished_blackstone_slab", "black_carpet"),
-        ("nether_brick_slab", "red_carpet"),
-        ("deepslate_tile_slab", "blue_carpet"),
-        ("smooth_stone_slab", "gray_carpet"),
-    ][(seed as usize >> 8) % 6];
-    let chassis = format!("{paint}[type=top]");
-    let wagon = seed.is_multiple_of(4);
-    footprint(p, diagonal, |q, f, wheel| {
-        q.put(w, 1, if wheel { "blackstone" } else { &chassis });
-        if f == 2 || (f == -2 && !wagon) {
-            q.put(w, 2, paint);
-        } else {
-            q.put(
-                w,
-                2,
-                if f < 0 {
-                    "black_stained_glass"
-                } else {
-                    "gray_stained_glass"
-                },
-            );
-            q.put(w, 3, roof);
-        }
-        // Small flush lamp pairs on the tires' outward faces. Never
-        // extend parked cars into an aisle or the next parking space.
-        if wheel {
-            let side = if f > 0 { p.dir } else { (p.dir + 2) % 4 };
-            let light = Site { dir: side, ..q }.offset(0, 1);
-            if light.open(w, q.ground(w)) && light.floor(w) == p.floor(w) {
-                let color = if f > 0 { "birch" } else { "crimson" };
-                light.put(
-                    w,
-                    1,
-                    &format!("{color}_button[face=wall,facing={}]", FACE[side]),
-                );
-            }
-        }
-    });
+    let mut cells = Vec::with_capacity(8);
+    footprint(p, diagonal, |q, _, _| cells.push((q.x, q.z)));
+    let heading = 2 * p.dir + usize::from(diagonal);
+    w.park_car(
+        cells,
+        p.ground(w) + 1,
+        heading as f32 * std::f32::consts::FRAC_PI_4,
+        seed,
+    );
 }
 
 // Midpoints of long, uninterrupted one-way edges in ways.jsonl. Measured
@@ -586,8 +582,9 @@ fn traffic(w: &mut World) -> usize {
 
 // Metro's standard fleet, white with a diagonal blue band or blue brow.
 // https://www.cityofmadison.com/sites/default/files/metro/images/banners/contact-banner.jpg
-fn bus(w: &mut World, origin: Site) -> bool {
+fn bus(w: &mut World, origin: Site, display: &str) -> bool {
     let band = origin.dir == 3;
+    let yaw = (origin.dir as f32 - 1.) * std::f32::consts::FRAC_PI_2;
     for across in 1..=7 {
         for along in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5] {
             let p = origin.offset(-across, along);
@@ -602,50 +599,78 @@ fn bus(w: &mut World, origin: Site) -> bool {
             }
             for i in -1..=0 {
                 for j in -9..=2 {
-                    let q = p.offset(i, j);
-                    let door = i == 0 && matches!(j, -4 | 1);
-                    q.put(
-                        w,
-                        1,
-                        match j {
-                            -7 | 0 => "blackstone",
-                            -9 => "red_terracotta",
-                            2 => "pearlescent_froglight",
-                            _ if door => "polished_blackstone",
-                            -6..=-3 if band => "blue_concrete",
-                            _ => "white_concrete",
-                        },
-                    );
-                    q.put(
-                        w,
-                        2,
-                        match j {
-                            -9 => "white_concrete",
-                            -8 => "polished_deepslate",
-                            _ if door => "black_stained_glass",
-                            -5 | -1 => "black_concrete",
-                            _ => "gray_stained_glass",
-                        },
-                    );
-                    q.put(
-                        w,
-                        3,
-                        match j {
-                            2 => "black_concrete",
-                            -8..=-7 => "smooth_stone",
-                            -5..=-3 if band => "blue_concrete",
-                            _ if !band => "blue_concrete",
-                            _ => "smooth_quartz_slab",
-                        },
+                    for h in 1..=3 {
+                        p.offset(i, j).put(w, h, "barrier");
+                    }
+                }
+            }
+            let white = "white_concrete";
+            let blue = "blue_concrete";
+            let dark = "black_concrete";
+            let mut m = w.model(p.x, y + 1, p.z, yaw, 1.75);
+            m.put(white, [-3.5, 0.82, -0.5], [11.94, 1.02, 2.16]);
+            m.put("gray_concrete", [-3.5, 1.98, -0.5], [11.87, 1.3, 2.13]);
+            m.put(blue, [-3.5, 1.26, -0.5], [11.96, 0.19, 2.18]);
+            m.put(
+                if band { white } else { blue },
+                [-3.5, 2.81, -0.5],
+                [11.95, 0.36, 2.16],
+            );
+            m.put("smooth_stone", [-5., 3.14, -0.5], [4.8, 0.3, 1.67]);
+            m.put(dark, [2.49, 2.75, -0.5], [0.06, 0.46, 2.14]);
+            for side in [-1., 1.] {
+                let edge = -0.5 + side * 1.07;
+                for j in [-7., 0.] {
+                    m.put(dark, [j, 0.5, edge], [1., 1., 0.22]);
+                    m.put(
+                        "polished_andesite",
+                        [j, 0.5, edge + side * 0.12],
+                        [0.51, 0.51, 0.06],
                     );
                 }
-                // Folded perforated rack against the front bumper.
-                p.offset(i, 3).put(
-                    w,
-                    1,
-                    &format!("iron_trapdoor[open=true,facing={}]", FACE[p.dir]),
+                for j in [-9.35, -7.45, -5.55, -3.5, -1.6, 0.3, 2.3] {
+                    m.put(dark, [j, 1.99, edge], [0.12, 1.27, 0.045]);
+                }
+                if band {
+                    m.angled(
+                        blue,
+                        [-5.7, 0.79, edge + side * 0.02],
+                        [1.3, 0.90, 0.04],
+                        0.,
+                        -0.35,
+                    );
+                }
+                m.put(
+                    "smooth_quartz",
+                    [2.49, 0.86, -0.5 + side * 0.75],
+                    [0.07, 0.23, 0.43],
+                );
+                m.put(
+                    "red_concrete",
+                    [-9.49, 0.86, -0.5 + side * 0.75],
+                    [0.07, 0.28, 0.26],
                 );
             }
+            for door in [-4.1, 1.24] {
+                m.put(dark, [door, 1.42, 0.61], [1.16, 2.32, 0.09]);
+                for i in [-0.26, 0.26] {
+                    m.put("gray_concrete", [door + i, 1.63, 0.67], [0.42, 1.66, 0.04]);
+                }
+            }
+            let front = p.offset(0, 2);
+            let (dx, dz) = DIR[p.dir];
+            w.inscription(
+                [
+                    front.x as f64 + 0.5 + 0.54 * dx as f64 + 0.5 * dz as f64,
+                    y as f64 + 3.59,
+                    front.z as f64 + 0.5 + 0.54 * dz as f64 - 0.5 * dx as f64,
+                ],
+                [yaw.to_degrees() - 90., 0.],
+                [1.12, 1.12],
+                display,
+                "#FFB332",
+                false,
+            );
             // Flush landing pads only on the existing verge at each door.
             for j in [-4, 1] {
                 for d in 0..2 {
@@ -661,7 +686,7 @@ fn bus(w: &mut World, origin: Site) -> bool {
                 }
             }
             eprintln!(
-                "Metro bus front at {}, {}",
+                "Metro bus front at {}, {} ({display})",
                 p.offset(0, 2).x,
                 p.offset(0, 2).z
             );
