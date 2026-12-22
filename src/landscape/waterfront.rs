@@ -254,19 +254,54 @@ fn boat(w: &mut World, x: i32, z: i32, along_x: bool, color: &str, kayak: bool) 
     }) {
         return false;
     }
+    if kayak {
+        let hull = match color {
+            "orange" => "orange_concrete",
+            "yellow" => "yellow_concrete",
+            "red" => "red_concrete",
+            "lime" => "lime_concrete",
+            _ => "cyan_concrete",
+        };
+        let mut m = w.model(
+            x,
+            h,
+            z,
+            if along_x {
+                0.
+            } else {
+                std::f32::consts::FRAC_PI_2
+            },
+            1.5,
+        );
+        m.put(hull, [0., -0.07, 0.], [3.24, 0.29, 0.84]);
+        for side in [-1., 1.] {
+            m.put(hull, [0., 0.12, side * 0.37], [3.22, 0.14, 0.10]);
+            m.put(hull, [side * 1.49, 0.12, 0.], [0.33, 0.14, 0.65]);
+            m.angled(
+                hull,
+                [side * 1.86, 0.04, 0.],
+                [0.68, 0.31, 0.61],
+                0.,
+                side * 0.14,
+            );
+            m.put(hull, [side * 2.27, 0.11, 0.], [0.28, 0.27, 0.32]);
+            m.put(
+                "gray_concrete",
+                [side * 0.72, 0.105, 0.],
+                [0.57, 0.07, 0.56],
+            );
+            m.put(
+                "black_concrete",
+                [side * 0.72 - 0.24, 0.22, 0.],
+                [0.09, 0.26, 0.52],
+            );
+        }
+        return true;
+    }
     let paint = format!("{color}_concrete");
     for i in -2i32..=2 {
         let (a, b) = pos(i, 0);
         w.set(a, h - 1, b, &paint);
-        if kayak {
-            if i.abs() == 1 {
-                w.set(a, h, b, "dark_oak_trapdoor");
-            }
-            if i == 0 {
-                w.set(a, h, b, "spruce_slab");
-            }
-            continue;
-        }
         w.set(
             a,
             h,

@@ -243,7 +243,7 @@ fn arcade(w: &mut World) {
         for z in -447..=-438 {
             column(w, x, z, 64, 69, "air");
             w.set(x, 63, z, "smooth_stone");
-            if x >= -501 && x <= -462 && z >= -445 {
+            if (-501..=-462).contains(&x) && z >= -445 {
                 w.set(
                     x,
                     68,
@@ -334,11 +334,7 @@ fn arcade(w: &mut World) {
     }
 }
 
-const CHAIRS: [(&str, &str); 3] = [
-    ("bamboo_mosaic_stairs", "yellow"),
-    ("acacia_stairs", "orange"),
-    ("waxed_weathered_cut_copper_stairs", "cyan"),
-];
+const CHAIRS: [&str; 3] = ["yellow_concrete", "orange_concrete", "lime_terracotta"];
 
 fn table(w: &mut World, x: i32, z: i32, n: usize, upper: bool) {
     let g = if upper { 65 } else { w.ground(x, z) };
@@ -355,37 +351,50 @@ fn table(w: &mut World, x: i32, z: i32, n: usize, upper: bool) {
     }) {
         return;
     }
-    let (_, color) = CHAIRS[n % 3];
+    let color = CHAIRS[n % 3];
     let featured = upper || matches!(z, -473 | -453) && (-512..=-475).contains(&x);
-    w.set(x, g + 1, z, "iron_bars");
-    w.set(x, g + 2, z, &format!("{color}_carpet"));
-    for (k, (dx, dz, face)) in [
-        (0, -1, "north"),
-        (1, 0, "east"),
-        (0, 1, "south"),
-        (-1, 0, "west"),
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    w.set(x, g + 1, z, "barrier");
+    let mut m = w.model(x, g + 1, z, 0., 1.);
+    m.put("gray_concrete", [0., 0.38, 0.], [0.12, 0.76, 0.12]);
+    m.put("gray_concrete", [0., 0.04, 0.], [0.48, 0.08, 0.48]);
+    m.put(color, [0., 0.79, 0.], [0.92, 0.08, 0.92]);
+    for (k, (dx, dz)) in [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().enumerate() {
         if k == n % 7 && !(featured && dz != 0) {
             continue;
         }
         let mix = (n + [1, 0, 2, 1][k] + (n / 3) % 3) % 3;
-        let (stairs, _) = CHAIRS[mix];
-        w.set(x + dx, g + 1, z + dz, &format!("{stairs}[facing={face}]"));
-        // The stock 26.3 font has an eight-pixel sun. Seat it just off
-        // the full vertical face of the stair, like the pierced steel back.
-        // Use the lake-facing and aisle-facing chairs on a few rows only.
-        if featured && dz != 0 && w.get(x, g + 1, z + 2 * dz) == "air" {
+        let paint = CHAIRS[mix];
+        w.set(x + dx, g + 1, z + dz, "barrier");
+        let mut chair = w.model(
+            x + dx,
+            g + 1,
+            z + dz,
+            k as f32 * std::f32::consts::FRAC_PI_2,
+            1.,
+        );
+        chair.put(paint, [0., 0.46, 0.], [0.61, 0.08, 0.59]);
+        for i in [-0.24, 0.24] {
+            chair.put(paint, [i, 0.21, 0.21], [0.065, 0.42, 0.065]);
+            chair.put(paint, [i, 0.39, -0.24], [0.065, 0.78, 0.065]);
+        }
+        // Two overlapping squares give the stamped back an octagonal edge.
+        chair.put(paint, [0., 0.87, -0.25], [0.54, 0.54, 0.065]);
+        chair.angled(
+            paint,
+            [0., 0.87, -0.25],
+            [0.53, 0.53, 0.06],
+            0.,
+            std::f32::consts::FRAC_PI_4,
+        );
+        if featured {
             w.inscription(
                 [
-                    x as f64 + 0.5,
-                    g as f64 + 1.15,
-                    z as f64 + 0.5 + 1.515 * dz as f64,
+                    x as f64 + 0.5 + 1.29 * dx as f64,
+                    g as f64 + 1.70,
+                    z as f64 + 0.5 + 1.29 * dz as f64,
                 ],
-                [if dz < 0 { 180. } else { 0. }, 0.],
-                [2.85, 2.9],
+                [180. + 90. * k as f32, 0.],
+                [1.55, 1.55],
                 "☀",
                 ["#75451B", "#FFE7AC", "#FFF4C6"][mix],
                 false,
@@ -405,7 +414,7 @@ fn lights(w: &mut World, x: i32, z: i32) {
                 column(w, a, z, w.ground(a, z) + 1, LINE - 1, "dark_oak_fence");
                 w.set(a, LINE, z, "dark_oak_log");
                 w.set(a, LINE + 1, z, "lantern");
-                let (_, base) = CHAIRS[(i / 16) as usize];
+                let base = ["yellow", "orange", "cyan"][(i / 16) as usize];
                 w.banner(
                     a,
                     LINE,
@@ -601,61 +610,56 @@ fn borders(w: &mut World) {
 
 fn sailboat(w: &mut World, x: i32, z: i32, dir: i32, color: &str, under_sail: bool) {
     let y = w.ground(x, z);
-    let along = if dir == 1 { "east" } else { "west" };
-    let astern = if dir == 1 { "west" } else { "east" };
-    let bow = format!("smooth_quartz_stairs[facing={astern}]");
-    let stern = format!("smooth_quartz_stairs[facing={along}]");
-    let stripe = format!("{color}_wool");
-    for i in -3i32..=3 {
-        let a = x + dir * i;
-        w.set(a, y, z, "white_concrete");
-        if i.abs() <= 2 {
-            for (dz, face) in [(-1, "north"), (1, "south")] {
-                w.set(a, y, z + dz, &format!("{color}_concrete"));
-                w.set(
-                    a,
-                    y + 1,
-                    z + dz,
-                    &format!("smooth_quartz_stairs[facing={face}]"),
-                );
-            }
-        }
-        w.set(
-            a,
-            y + 1,
-            z,
-            match i {
-                3 => &bow,
-                -3 => &stern,
-                1 | 2 => "smooth_quartz_slab",
-                _ => "spruce_slab",
-            },
-        );
+    let stripe = match color {
+        "red" => "red_concrete",
+        "cyan" => "cyan_concrete",
+        "yellow" => "yellow_concrete",
+        "orange" => "orange_concrete",
+        "lime" => "lime_concrete",
+        "light_blue" => "light_blue_concrete",
+        _ => "blue_concrete",
+    };
+    let mut m = w.model(
+        x,
+        y + 1,
+        z,
+        if dir == 1 { 0. } else { std::f32::consts::PI },
+        3.,
+    );
+    let white = "white_concrete";
+    let spar = "polished_andesite";
+    m.put(white, [-0.22, 0., 0.], [5.5, 0.64, 2.16]);
+    m.put("spruce_planks", [-0.65, 0.33, 0.], [4.5, 0.09, 1.8]);
+    for side in [-1., 1.] {
+        m.put(stripe, [-0.22, 0.12, side * 1.08], [5.5, 0.16, 0.035]);
+        m.put(white, [-0.22, 0.42, side * 0.98], [5.5, 0.22, 0.20]);
     }
-    column(w, x, z, y + 1, y + 9, "iron_bars");
-    w.set(x, y + 10, z, &format!("{color}_wool"));
-    w.set(x - dir, y + 10, z, &format!("{color}_wool"));
-    for i in 1..=3 {
-        w.set(x - dir * i, y + 3, z, "iron_chain[axis=x]");
-    }
+    m.put(white, [2., 0.41, 0.], [1., 0.18, 1.8]);
+    m.put(white, [2.82, 0.17, 0.], [0.64, 0.74, 1.5]);
+    m.put(white, [3.35, 0.24, 0.], [0.46, 0.6, 0.79]);
+    m.put(spar, [0., 4.88, 0.], [0.12, 9.12, 0.12]);
+    m.put(spar, [-1.48, 2., 0.], [3.04, 0.1, 0.1]);
+    m.put(stripe, [-0.46, 9.16, 0.], [0.84, 0.42, 0.09]);
     if under_sail {
-        for j in 0..6 {
-            for i in 1..=3 - j / 2 {
-                w.set(
-                    x - dir * i,
-                    y + 4 + j,
-                    z,
-                    if j == 1 { &stripe } else { "white_wool" },
-                );
-            }
-            if j < 4 {
-                w.set(x + dir * (2 - j / 2), y + 3 + j, z, "white_wool");
-            }
+        // Narrow cloth panels step down toward the ends of both sails.
+        for i in 0..8 {
+            let length = 3. - 0.34 * i as f32;
+            m.put(
+                if i == 1 { stripe } else { "white_wool" },
+                [-length / 2. - 0.06, 2.47 + 0.84 * i as f32, 0.],
+                [length, 0.84, 0.075],
+            );
+        }
+        for i in 0..6 {
+            let length = 2.45 - 0.38 * i as f32;
+            m.put(
+                "white_wool",
+                [length / 2. + 0.17, 2.08 + 0.78 * i as f32, 0.],
+                [length, 0.78, 0.075],
+            );
         }
     } else {
-        for i in 1..=3 {
-            w.set(x - dir * i, y + 4, z, "smooth_quartz_slab");
-        }
+        m.put("white_wool", [-1.5, 2.19, 0.], [2.88, 0.28, 0.33]);
     }
 }
 
