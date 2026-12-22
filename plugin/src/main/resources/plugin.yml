@@ -6,3 +6,6 @@ commands:
   atlas:
     description: Open the teleport book or recover your atlas
     usage: /atlas [map|book|zoom]
+  report:
+    description: Report a map issue at your current location
+    usage: /report <message>

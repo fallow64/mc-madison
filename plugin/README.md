@@ -33,6 +33,10 @@ Select the empty first slot and right click air to zoom the offhand map. The act
 
 Use `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. Jump while falling to open the elytra, then right click with slot 2 to boost. You start with 64 rockets in slot 2. When you have fewer than 32, the plugin tops the stack back up to 64 within ten ticks. It leaves occupied slots and existing gear alone.
 
+## Report a map issue
+
+Stand near the issue and type `/report <message>`, for example `/report The library entrance is blocked`. Each report adds one line to `plugins/Madison/reports.txt` with the UTC timestamp, player name, world, block coordinates and message.
+
 ## How it works
 
 The data pack always runs the fountains. Every ten ticks the plugin sets the `#paper` score in `madison.nav` to 30. While this score is positive the pack counts it down and skips its navigation and flight functions. When modes change, only tagged Madison maps and books are replaced.

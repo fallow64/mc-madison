@@ -1,7 +1,10 @@
 package dev.fallow.madison;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Instant;
 import java.util.List;
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -128,7 +131,12 @@ public final class Madison extends JavaPlugin implements Listener {
     @EventHandler public void join(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         enter(p);
-        if (p.getWorld() == world) p.sendMessage(text("Madison · 1 + right click to zoom · 9 for teleports · 2 for fireworks", AQUA));
+        if (p.getWorld() == world) p.sendMessage(text("""
+                Welcome to Madison!
+
+                Right-click the map to change zoom.
+                Open the book to find teleports.
+                Use /report <message> to flag a map issue where you're standing.""", YELLOW));
     }
     @EventHandler public void quit(PlayerQuitEvent e) { leave(e.getPlayer()); }
     @EventHandler public void changeWorld(PlayerChangedWorldEvent e) {
@@ -178,9 +186,33 @@ public final class Madison extends JavaPlugin implements Listener {
         });
     }
 
+    private void report(Player p, String message) {
+        if (message.isBlank()) {
+            p.sendMessage(text("Usage: /report <message>", YELLOW));
+            return;
+        }
+        Location loc = p.getLocation();
+        String entry = "%s %s [%s x=%d y=%d z=%d] %s%n".formatted(
+                Instant.now(), p.getName(), world.getName(), loc.getBlockX(), loc.getBlockY(),
+                loc.getBlockZ(), message.replaceAll("\\R", " "));
+        Path file = getDataFolder().toPath().resolve("reports.txt");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, entry, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            p.sendMessage(text("Thanks! Your report and location were saved.", YELLOW));
+        } catch (IOException e) {
+            getLogger().warning("Could not append to " + file + ": " + e);
+            p.sendMessage(text("Couldn't save your report. Please try again later.", YELLOW));
+        }
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p) || p.getWorld() != world) {
             sender.sendMessage("Use this in Madison.");
+            return true;
+        }
+        if (cmd.getName().equals("report")) {
+            report(p, String.join(" ", args).strip());
             return true;
         }
         switch (args.length == 0 ? "" : args[0]) {
