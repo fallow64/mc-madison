@@ -613,7 +613,11 @@ fn build(
         heights[idx(x, z)] = h.max(base + low + 2).max(w.ground(x, z) + 2).min(190);
     }
     if complex && valid {
-        massing::fill(&mut heights, &raw, width, top.clamp(base + 2, 190));
+        massing::fill(&mut heights, &raw, width, peak);
+        for &(x, z) in &cells {
+            let h = &mut heights[idx(x, z)];
+            *h = (*h).max(base + 2).max(w.ground(x, z) + 2).min(190);
+        }
     }
     let roof_plan = roofs::fit(
         &cells,

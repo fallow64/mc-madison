@@ -90,23 +90,37 @@ pub(super) fn courts(raw: &mut [i32], stride: usize, mut ground: Vec<bool>) -> u
 
 /// In a gap between roof returns, propagate the nearest local estimate
 /// instead of growing a copy of the tallest tower in that gap.
-pub(super) fn fill(heights: &mut [i32], raw: &[i32], stride: usize, default: i32) {
+pub(super) fn fill(heights: &mut [i32], raw: &[i32], stride: usize, median: i32) {
     let mut queue: VecDeque<usize> = heights
         .iter()
         .enumerate()
         .filter_map(|(i, &y)| (y > 0).then_some(i))
         .collect();
+    propagate(heights, raw, stride, &mut queue);
+
+    // A courtyard can leave a fragment with too few returns for a local
+    // median. Use its own readings only where no fitted height could reach.
+    for (i, &r) in raw.iter().enumerate() {
+        if r > 0 && heights[i] == 0 {
+            heights[i] = r;
+            queue.push_back(i);
+        }
+    }
+    propagate(heights, raw, stride, &mut queue);
+    for (h, &r) in heights.iter_mut().zip(raw) {
+        if r != 0 && *h == 0 {
+            *h = median;
+        }
+    }
+}
+
+fn propagate(heights: &mut [i32], raw: &[i32], stride: usize, queue: &mut VecDeque<usize>) {
     while let Some(i) = queue.pop_front() {
         for j in ring(i, stride) {
             if raw[j] != 0 && heights[j] == 0 {
                 heights[j] = heights[i];
                 queue.push_back(j);
             }
-        }
-    }
-    for (h, &r) in heights.iter_mut().zip(raw) {
-        if r != 0 && *h == 0 {
-            *h = default
         }
     }
 }
@@ -142,6 +156,26 @@ mod tests {
             }
         }
         assert_eq!(tower(&raw, SIDE, 1600, 94), None);
+    }
+    #[test]
+    fn van_vleck_courtyard_does_not_duplicate_the_tower() {
+        let mut raw = vec![0; SIDE * SIDE];
+        let mut h = vec![0; raw.len()];
+        let i = 10 * SIDE + 10;
+        raw[i] = 123;
+        h[i] = 123;
+        raw[i + 1] = 90;
+        raw[i + 5] = 90;
+        raw[i + 5 + SIDE] = 90;
+        raw[i + 5 + 2 * SIDE] = -1;
+        raw[i + 9] = -1;
+        fill(&mut h, &raw, SIDE, 87);
+        assert_eq!(h[i + 1], 123);
+        assert_eq!(h[i + 4], 0);
+        assert_eq!(h[i + 5], 90);
+        assert_eq!(h[i + 5 + SIDE], 90);
+        assert_eq!(h[i + 5 + 2 * SIDE], 90);
+        assert_eq!(h[i + 9], 87);
     }
     #[test]
     fn preserve_ground_only_with_corresponding_samples() {
