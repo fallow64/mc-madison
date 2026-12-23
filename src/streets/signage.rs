@@ -19,7 +19,11 @@ pub(crate) struct Segment {
 }
 
 pub(crate) fn streets() -> Vec<Segment> {
-    read_streets(None)
+    read_streets(None, false)
+}
+
+pub(crate) fn search_streets() -> Vec<Segment> {
+    read_streets(None, true)
 }
 
 // Include the rounded ends of the pedestrian route. The painted bars in
@@ -41,7 +45,10 @@ fn reserve_crossing(clear: &mut HashSet<(i32, i32)>, points: &[[f64; 2]], radius
     }
 }
 
-fn read_streets(mut crossings: Option<&mut HashSet<(i32, i32)>>) -> Vec<Segment> {
+fn read_streets(
+    mut crossings: Option<&mut HashSet<(i32, i32)>>,
+    include_mall: bool,
+) -> Vec<Segment> {
     let mut roads = Vec::new();
     let file = std::fs::File::open("data/ways.jsonl").unwrap();
     for line in BufReader::new(file).lines() {
@@ -86,7 +93,10 @@ fn read_streets(mut crossings: Option<&mut HashSet<(i32, i32)>>) -> Vec<Segment>
                 | "Brittingham Park Path"
                 | "Campus Drive Pedestrian & Bicycle Path"
         );
-        if !street && !path {
+        // The last blocks of State are mapped as a cycleway. Keep them
+        // in the address index without placing road signs there.
+        let mall = include_mall && name == "State Street" && highway == "cycleway";
+        if !street && !path && !mall {
             continue;
         }
         let points: Vec<[f64; 2]> = serde_json::from_value(way["points"].clone()).unwrap();
@@ -331,7 +341,7 @@ fn site(w: &World, x: i32, z: i32, stop: Option<&Panel>, panels: &[Panel]) -> Op
 
 pub fn detail(w: &mut World) {
     let mut crossings = HashSet::new();
-    let roads = read_streets(Some(&mut crossings));
+    let roads = read_streets(Some(&mut crossings), false);
     let mut records = Vec::new();
     for layer in ["signs", "signsW"] {
         for item in crate::world::gis::features(layer) {

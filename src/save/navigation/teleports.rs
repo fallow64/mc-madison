@@ -38,6 +38,21 @@ fn destinations() -> Vec<Stop> {
         .collect()
 }
 
+// Hand-built shopfronts with a curated street view. The underlying OSM
+// polygon can span multiple shops or wrap around the intended entrance.
+pub(super) fn storefront(address: &str) -> Option<[i32; 5]> {
+    let name = match address {
+        "711 State Street" => "University Books",
+        "583 State Street" => "Colectivo",
+        "1301 Regent Street" => "Leopold’s",
+        "44 West Johnson Street" => "Brunch Club",
+        _ => return None,
+    };
+    let stop = destinations().into_iter().find(|s| s.name == name)?;
+    let [x, y, z] = stop.feet;
+    Some([x, y, z, stop.yaw, stop.pitch])
+}
+
 pub(crate) fn arrivals() -> impl Iterator<Item = [i32; 3]> {
     destinations().into_iter().map(|s| s.feet)
 }

@@ -23,6 +23,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.*;
 public final class Madison extends JavaPlugin implements Listener {
     private World world;
     private Atlas atlas;
+    private GoSearch search;
     private TravelKit kit;
     private LiveMap renderer;
     private MapView view;
@@ -37,6 +38,7 @@ public final class Madison extends JavaPlugin implements Listener {
         } catch (IOException | RuntimeException e) {
             throw new IllegalStateException("Cannot load the Madison world assets at " + dir, e);
         }
+        search = loadSearch(dir);
         kit = new TravelKit(this, atlas.places);
         var data = world.getPersistentDataContainer();
         atlasKey = new NamespacedKey(this, "atlas");
@@ -140,6 +142,7 @@ public final class Madison extends JavaPlugin implements Listener {
 
                 Right-click the map to change zoom.
                 Open the book to travel or change your time of day.
+                Use /go <address, place or nickname> to teleport.
                 Use /report <message> to flag a map issue.""", WHITE));
     }
     @EventHandler public void quit(PlayerQuitEvent e) {
@@ -190,8 +193,62 @@ public final class Madison extends JavaPlugin implements Listener {
         Location target = new Location(world, place.x(), place.y(), place.z(), place.yaw(), place.pitch());
         p.teleportAsync(target).whenComplete((ok, error) -> {
             s.traveling = false;
-            if (error != null || !ok) p.sendMessage("Could not travel to " + place.name());
+            if (error != null || !ok) p.sendMessage("Could not travel to " + (place.name().isBlank() ? place.hint() : place.name()));
         });
+    }
+
+    private GoSearch loadSearch(Path dir) {
+        Path file = dir.resolve("search.tsv");
+        List<Atlas.Place> places = List.of();
+        if (Files.exists(file)) {
+            try {
+                places = GoData.readPlaces(file);
+                getLogger().info("Loaded " + places.size() + " map entries for /go");
+            } catch (IOException | RuntimeException e) {
+                getLogger().warning("Cannot load " + file + ": " + e);
+            }
+        }
+        if (places.isEmpty()) getLogger().warning("No search index. /go is limited to book destinations.");
+        Path aliases = getDataFolder().toPath().resolve("nicknames.tsv");
+        var lines = List.<String>of();
+        try {
+            if (Files.notExists(aliases)) saveResource("nicknames.tsv", false);
+            lines = Files.readAllLines(aliases);
+        } catch (IOException | RuntimeException e) {
+            getLogger().warning("Cannot load " + aliases + ": " + e);
+        }
+        return new GoSearch(atlas.places, places, GoData.nicknames(lines, atlas.places, getLogger()::warning));
+    }
+
+    private void go(Player p, String[] args) {
+        var session = renderer.session(p);
+        if (args.length == 2 && args[0].startsWith("#")) {
+            GoMenu menu = session.menu;
+            if (menu == null || !menu.token().equals(args[0])) {
+                p.sendMessage(text("That list expired. Search again with /go.", YELLOW));
+                return;
+            }
+            int choice;
+            try { choice = Integer.parseInt(args[1]); }
+            catch (NumberFormatException e) { return; }
+            if (choice > 0 && choice <= menu.places().size()) travel(p, menu.places().get(choice - 1));
+            else if (choice <= 0 && choice > -menu.places().size()) p.sendMessage(menu.page(-choice));
+            return;
+        }
+        String query = String.join(" ", args).strip();
+        if (query.isEmpty()) {
+            p.sendMessage(text("Try /go capitol, /go camp randall or /go 711 State St", YELLOW));
+            return;
+        }
+        var result = search.find(query);
+        if (result.matches().isEmpty()) {
+            p.sendMessage(text("No Madison destination found. Try a street address or part of a name.", YELLOW));
+        } else if (!result.fuzzy() && result.matches().size() == 1) {
+            travel(p, result.matches().getFirst());
+        } else {
+            session.menu = new GoMenu(result);
+            p.sendMessage(session.menu.page(0));
+        }
     }
 
     private void report(Player p, String message) {
@@ -215,6 +272,7 @@ public final class Madison extends JavaPlugin implements Listener {
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
+        if (cmd.getName().equals("go")) return search.complete(args);
         if (args.length != 1) return List.of();
         List<String> options = switch (cmd.getName()) {
             case "atlas" -> List.of("map", "book", "zoom");
@@ -229,6 +287,10 @@ public final class Madison extends JavaPlugin implements Listener {
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p) || p.getWorld() != world) {
             sender.sendMessage("Use this in Madison.");
+            return true;
+        }
+        if (cmd.getName().equals("go")) {
+            go(p, args);
             return true;
         }
         if (cmd.getName().equals("report")) {

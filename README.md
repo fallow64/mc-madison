@@ -30,7 +30,7 @@ Open **Minecraft Madison** in Singleplayer with Java Edition 26.3. Keep the bund
 
 ### Hosting a server
 
-The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas and personal time controls. Each visit starts at blue hour. Use the book or `/playertime sunset` to change your view.
+The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas, personal time controls and destination search. Try `/go 711 State St`, `/go Camp Randall` or `/go terrace`. Each visit starts at blue hour. Use the book or `/playertime sunset` to change your view.
 
 Stop the Java 26.3 server. Copy the entire world folder beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
 

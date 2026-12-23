@@ -2,6 +2,7 @@
 mod atlas;
 mod fountains;
 mod location;
+mod search;
 mod shelves;
 mod teleports;
 use std::{fmt::Write, fs, path::Path};
@@ -75,6 +76,7 @@ pub(super) fn install(dir: &str, world: &crate::World) {
     shelves::install(dir, world);
     teleports::install(dir, world);
     location::save(Path::new(dir), world);
+    search::save(Path::new(dir), world);
 }
 
 fn save(dir: &str) {

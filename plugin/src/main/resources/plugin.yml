@@ -3,6 +3,9 @@ main: dev.fallow.madison.Madison
 version: '1.0.0'
 api-version: '26.3'
 commands:
+  go:
+    description: Teleport to a Madison address, place or nickname
+    usage: /go <address|place|nickname>
   atlas:
     description: Open the teleport book or recover your atlas
     usage: /atlas [map|book|zoom]

@@ -12,6 +12,7 @@ final class LiveMap extends MapRenderer {
         int lastUse = -10;
         Atlas.Frame last;
         boolean traveling;
+        GoMenu menu;
     }
 
     private final Map<UUID, Session> sessions = new HashMap<>();

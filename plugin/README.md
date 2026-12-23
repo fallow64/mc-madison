@@ -1,6 +1,6 @@
 # Madison for Paper
 
-Use the same Minecraft Madison save in singleplayer, on vanilla servers and on Paper. The optional plugin adds a scrolling atlas. Players can use a vanilla client.
+Use the same Minecraft Madison save in singleplayer, on vanilla servers and on Paper. The optional plugin adds a scrolling atlas and offline destination search. Players can use a vanilla client.
 
 ## Build and install
 
@@ -36,6 +36,20 @@ In Adventure mode, right-click a Little Free Library shelf to read the story. Th
 Select the empty first slot and right click air to zoom the offhand map. The action bar shows the name of where you are. Zoom resets when you leave.
 
 Use `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. Jump while falling to open the elytra, then right click with slot 2 to boost. You start with 64 rockets in slot 2. When you have fewer than 32, the plugin tops the stack back up to 64 within ten ticks. It leaves occupied slots and existing gear alone.
+
+## Find a destination
+
+Use `/go <address, place or nickname>` anywhere in Madison. Press Tab to complete a search.
+
+- `/go 711 State St` takes you to the street facing the property. Businesses that share an address share one landing.
+- `/go Camp Randall` uses the book's stadium view. Try `/go terrace` for Union Terrace.
+- `/go captiol` offers a spelling suggestion. Click a result to travel. When several places match, use **Back** and **Next** to browse them.
+
+Search ignores case, accents and punctuation and accepts common street abbreviations. A unique match teleports you immediately. Spelling suggestions are limited to one edit and skip searches containing numbers.
+
+World generation writes `madison/search.tsv` from local OpenStreetMap data and the finished terrain. It looks for clear outdoor ground near the property's street, preferring pavement. Coverage depends on the map data and available landing spots. Keep this file with its matching world. Older saves without it still support book names and nicknames. Generate a fresh world for full search coverage.
+
+To add a nickname, edit `plugins/Madison/nicknames.tsv` after first startup. Put the nickname and the exact book destination name on one line separated by a tab, then restart Paper. See the [default nicknames](src/main/resources/nicknames.tsv).
 
 ## Report a map issue
 
