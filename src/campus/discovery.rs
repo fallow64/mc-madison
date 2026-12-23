@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader};
 
 type Plan = BTreeSet<(i32, i32)>;
-const CREAM: &str = "smooth_sandstone";
-const ASHLAR: &str = "cut_sandstone";
+const CREAM: &str = "white_terracotta";
+const ASHLAR: &str = "quartz_bricks";
 const CONCRETE: &str = "smooth_stone";
 const FRAME: &str = "polished_deepslate";
 const SHADE: &str = "polished_andesite_slab[type=top]";
@@ -280,7 +280,7 @@ fn discovery(w: &mut World, plan: &Plan) {
                     }
                 }
             }
-            w.set(x, 88, z, "smooth_sandstone_slab");
+            w.set(x, 88, z, "smooth_quartz_slab");
         } else if !well {
             let lip = SIDES.iter().any(|&(a, b)| atrium(x + a, z + b));
             for h in [72, 77, 82] {

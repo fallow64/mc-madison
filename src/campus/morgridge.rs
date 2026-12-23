@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 type Plan = BTreeSet<(i32, i32)>;
 const LEVEL: [i32; 8] = [67, 74, 81, 85, 89, 93, 97, 102];
-const STONE: &str = "smooth_sandstone";
+const STONE: &str = "smooth_stone";
 const FRAME: &str = "light_gray_concrete";
 const GLASS: &str = "light_blue_stained_glass";
 const LAMP: &str = "ochre_froglight";

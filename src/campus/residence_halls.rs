@@ -7,7 +7,6 @@ use std::collections::HashSet;
 
 const AIR: &str = "air";
 const PALE: &str = "smooth_quartz";
-const TAN: &str = "smooth_sandstone";
 const STONE: &str = "polished_andesite";
 const DARK: &str = "polished_deepslate";
 const GLASS: &str = "gray_stained_glass";
@@ -126,6 +125,11 @@ impl Hall {
     }
     fn wall(self, p: Part, u: i32, v: i32, h: i32, side: usize) -> &'static str {
         let along = if side < 2 { v } else { u };
+        let pier = match self {
+            Witte => "smooth_stone",
+            Sellery => "light_gray_terracotta",
+            Ogg => "polished_granite",
+        };
         if h == 0 {
             return STONE;
         }
@@ -144,9 +148,9 @@ impl Hall {
                 return if (along + 2).rem_euclid(9) == 0 && h % 3 != 1 {
                     GLASS
                 } else if h > 20 {
-                    "cut_sandstone"
+                    "smooth_stone"
                 } else {
-                    TAN
+                    pier
                 };
             }
             if h < 4 {
@@ -157,7 +161,7 @@ impl Hall {
                 };
             }
             if (h - 4) % 3 == 0 || bay == 0 {
-                return TAN;
+                return pier;
             }
             return match bay {
                 1 | 6 => "white_terracotta",
@@ -168,7 +172,7 @@ impl Hall {
         let band = if self == Witte { PALE } else { "quartz_bricks" };
         if p == Spine {
             return if h >= 36 || along.rem_euclid(12) == 0 {
-                TAN
+                pier
             } else {
                 "white_terracotta"
             };
@@ -184,7 +188,7 @@ impl Hall {
             let south = v == end && u >= left + 2;
             let east = u == right && v >= end - 6;
             if !south && !east {
-                return TAN;
+                return pier;
             }
             if h == 3 {
                 return PALE;
@@ -203,7 +207,7 @@ impl Hall {
         }
         if p == Podium || h <= 2 {
             return if along.rem_euclid(5) == 0 {
-                TAN
+                pier
             } else if h >= 3 {
                 band
             } else {
@@ -227,11 +231,11 @@ impl Hall {
             } else if h >= 30 {
                 "white_terracotta"
             } else {
-                TAN
+                pier
             };
         }
         if (p == EastWest) == (side < 2) {
-            return if h >= 30 { PALE } else { TAN };
+            return if h >= 30 { PALE } else { pier };
         }
         let pitch = if self == Witte { 5 } else { 6 };
         let b = along.rem_euclid(pitch);
@@ -246,7 +250,7 @@ impl Hall {
                     band
                 }
             }
-            _ if b == 0 => TAN,
+            _ if b == 0 => pier,
             _ if b == 1 => "black_stained_glass",
             _ => GLASS,
         }
@@ -371,7 +375,7 @@ impl Hall {
                         y + height + 1,
                         z,
                         if p == Spine {
-                            "smooth_sandstone_slab"
+                            "smooth_quartz_slab"
                         } else {
                             "smooth_stone_slab"
                         },
@@ -447,11 +451,11 @@ impl Hall {
                     if self == Ogg && p == EastWest {
                         if along.rem_euclid(8) == 0 {
                             for h in 4..20 {
-                                w.set(x + a, y + h, z + b, "cut_sandstone")
+                                w.set(x + a, y + h, z + b, "smooth_stone")
                             }
                         } else {
                             for h in [4, 7, 10, 13, 16, 19] {
-                                w.set(x + a, y + h, z + b, "smooth_sandstone_slab[type=top]")
+                                w.set(x + a, y + h, z + b, "smooth_quartz_slab[type=top]")
                             }
                         }
                     } else if self != Ogg && (p == EastWest && b != 0 || p == NorthSouth && a != 0)

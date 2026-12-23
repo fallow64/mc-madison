@@ -161,10 +161,8 @@ public final class Madison extends JavaPlugin implements Listener {
         var inv = p.getInventory();
         if (!isAtlas(inv.getItemInOffHand()) && !isAtlas(inv.getItemInMainHand())) return;
         Location loc = p.getLocation();
-        var s = renderer.session(p);
         String name = atlas.caption(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
-        var line = text(name, WHITE);
-        p.sendActionBar(line.append(text("  " + s.step + " m/px", AQUA)));
+        p.sendActionBar(text(name, WHITE));
     }
 
     private void zoom(Player p) {

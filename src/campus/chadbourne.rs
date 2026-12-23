@@ -6,9 +6,9 @@ use std::{
     io::{BufRead, BufReader},
 };
 
-const BUFF: &str = "smooth_sandstone";
-// Run the fine buff grain across the shaft to keep its diagonal steps subdued.
-const SHAFT: &str = "stripped_birch_wood[axis=x]";
+const MASONRY: &str = "white_terracotta";
+// Keep the blind lift tower darker than the uninterrupted floor bands.
+const SHAFT: &str = "light_gray_terracotta";
 const SILL: &str = "smooth_quartz";
 const GLASS: &str = "gray_stained_glass";
 const LAMP: &str = "ochre_froglight";
@@ -112,7 +112,7 @@ pub fn detail(w: &mut World) {
                     if porch && y == 71 {
                         SILL
                     } else if slot.is_none() || (x, z) == (-620, -137) {
-                        BUFF
+                        MASONRY
                     } else if slot.is_some_and(|i| i.rem_euclid(5) == 0) {
                         "polished_deepslate"
                     } else {
@@ -125,15 +125,15 @@ pub fn detail(w: &mut World) {
                 72 if edge == 0 => SILL,
                 72 if light || z == -138 && x.rem_euclid(6) == 0 => LAMP,
                 72 => "birch_planks",
-                _ if !porch && y == top + 1 && edge < top => "smooth_sandstone_slab",
+                _ if !porch && y == top + 1 && edge < top => "smooth_quartz_slab",
                 _ if y > top => "air",
-                _ if y == top && edge < top => BUFF,
+                _ if y == top && edge < top => MASONRY,
                 _ if y == top => "stone",
                 _ if y > 101 && y > edge => {
                     if y == 105 && top == 107 {
                         "polished_andesite"
                     } else {
-                        BUFF
+                        MASONRY
                     }
                 }
                 101 => "stone",
@@ -151,8 +151,8 @@ pub fn detail(w: &mut World) {
                             "white_stained_glass"
                         }
                     },
-                    (Some(_), 1) => "cut_sandstone",
-                    _ => BUFF,
+                    (Some(_), 1) => "smooth_stone",
+                    _ => MASONRY,
                 },
                 _ if y % 3 == 0 && y < 101 => "birch_planks",
                 _ => "air",
@@ -226,7 +226,7 @@ pub fn detail(w: &mut World) {
             z,
             if z == -139 || z == -138 { LAMP } else { SILL },
         );
-        w.set(-618, 72, z, "smooth_sandstone_slab");
+        w.set(-618, 72, z, "smooth_quartz_slab");
     }
     // The long, low hedges break around the Park Street walk. Trace the two
     // sloping lawns without extending the bed over a path or a bicycle rack.
@@ -337,19 +337,19 @@ fn drop_off(w: &mut World) {
     // Low, stepped masonry with a lit residence name facing arriving
     // traffic, and planting behind. Leave the open end of the lawn clear.
     for x in -650..=-646 {
-        w.set(x, 69, -165, "smooth_sandstone");
+        w.set(x, 69, -165, "white_terracotta");
         w.set(
             x,
             70,
             -165,
             if x == -650 || x == -646 {
-                "cut_sandstone_slab"
+                "smooth_stone_slab"
             } else {
                 "red_nether_bricks"
             },
         );
         if x > -650 && x < -646 {
-            w.set(x, 71, -165, "smooth_sandstone_slab");
+            w.set(x, 71, -165, "smooth_quartz_slab");
             w.set(x, 69, -164, "azalea_leaves[persistent=true]");
         }
     }

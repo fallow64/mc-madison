@@ -15,7 +15,7 @@ const RAIL: &str = "iron_bars";
 const DARK: &str = "polished_blackstone";
 const STEEL: &str = "polished_andesite";
 const GLASS: &str = "gray_stained_glass";
-const SAND: &str = "smooth_sandstone";
+const PRECAST: &str = "white_concrete";
 const SILVER: &str = "smooth_stone_slab";
 
 fn shear(a: i32) -> i32 {
@@ -486,7 +486,7 @@ fn west(c: &mut Column, r: i32, gap: i32, angle: f64) {
             c.span(72, 93, STEEL)
         }
         if c.edge && gap > 4 {
-            c.span(72, 94, if gap == 5 { SAND } else { "bricks" })
+            c.span(72, 94, if gap == 5 { PRECAST } else { "bricks" })
         }
     }
     if press && r >= 79 {
@@ -564,7 +564,7 @@ fn east(c: &mut Column, r: i32, angle: f64) {
     if r >= 80 {
         if r == 81 || c.edge || tower && r == 80 {
             if bay >= 6 || tower {
-                c.span(64, 83, if tower { SAND } else { STEEL })
+                c.span(64, 83, if tower { PRECAST } else { STEEL })
             } else if c.edge && bay != 0 {
                 c.span(70, 81, GLASS)
             }
@@ -578,9 +578,9 @@ fn east(c: &mut Column, r: i32, angle: f64) {
             c.put(
                 y,
                 if r == 79 {
-                    SAND
+                    PRECAST
                 } else {
-                    "smooth_sandstone_slab"
+                    "smooth_quartz_slab"
                 },
             );
         }
@@ -594,7 +594,7 @@ fn east(c: &mut Column, r: i32, angle: f64) {
     for y in 84..=100 {
         let block = if y == 100 {
             if r == 80 || c.edge {
-                SAND
+                PRECAST
             } else {
                 "gray_concrete"
             }
@@ -602,10 +602,14 @@ fn east(c: &mut Column, r: i32, angle: f64) {
             if r > 81 && r % 5 == 0 && bay == 4 {
                 LIT
             } else {
-                SAND
+                PRECAST
             }
         } else if tower && (r <= 81 || c.edge || angle > limit - 0.02) {
-            if bay == 3 && y % 4 == 2 { GLASS } else { SAND }
+            if bay == 3 && y % 4 == 2 {
+                GLASS
+            } else {
+                PRECAST
+            }
         } else if r == 80 {
             if bay == 0 {
                 STEEL
@@ -615,7 +619,7 @@ fn east(c: &mut Column, r: i32, angle: f64) {
                 "blue_stained_glass"
             }
         } else if c.edge {
-            if y == 97 && bay <= 1 { GLASS } else { SAND }
+            if y == 97 && bay <= 1 { GLASS } else { PRECAST }
         } else if bay == 0 && r < 86 {
             WHITE
         } else if r == 83 && y % 4 == 1 && bay > 1 {
@@ -630,7 +634,7 @@ fn east(c: &mut Column, r: i32, angle: f64) {
         c.put(68, if r % 5 == 0 { LIT } else { STEEL });
     }
     if tower {
-        c.span(101, 103, if c.edge || r == 80 { SAND } else { STEEL });
+        c.span(101, 103, if c.edge || r == 80 { PRECAST } else { STEEL });
         c.put(104, DARK)
     } else if r == 81 {
         let phase = (b.min(37) + (angle * 81.).round() as i32) % 12;
@@ -678,7 +682,7 @@ fn north(c: &mut Column, r: i32) {
         if front {
             for y in 66..=83 {
                 let block = if y == 83 || y == arch + 1 || bay == 4 && y <= 77 {
-                    SAND
+                    PRECAST
                 } else if y > arch || bay == 5 {
                     "bricks"
                 } else if y == 71 || y == 76 || bay == 0 && y >= 71 {
@@ -766,7 +770,7 @@ fn south(c: &mut Column) {
                 71,
                 74,
                 if end || a % 6 == 0 {
-                    SAND
+                    PRECAST
                 } else if aisle {
                     "air"
                 } else {
@@ -800,7 +804,7 @@ fn south(c: &mut Column) {
                     83,
                     86,
                     if a % 6 == 0 || end {
-                        SAND
+                        PRECAST
                     } else if aisle {
                         "air"
                     } else {
@@ -833,7 +837,7 @@ fn south(c: &mut Column) {
             }
         }
         if end || c.edge {
-            c.span(69, 88, if v % 6 == 0 { SAND } else { STEEL })
+            c.span(69, 88, if v % 6 == 0 { PRECAST } else { STEEL })
         }
     }
     if (82..=92).contains(&v) && aisle && a > 24 {

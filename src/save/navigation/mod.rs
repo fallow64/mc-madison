@@ -161,8 +161,8 @@ function madison:map
         "nav/vanilla",
         "execute as @a[tag=madison.paper] run function madison:nav/restore
 execute as @a unless score @s madison.nav matches 1..2 at @s run function madison:map
-execute as @a[scores={madison.book=1..3}] run function madison:nav/upgrade_book
-execute as @a unless score @s madison.book matches 4 run function madison:book
+execute as @a[scores={madison.book=1..4}] run function madison:nav/upgrade_book
+execute as @a unless score @s madison.book matches 5 run function madison:book
 execute as @a[scores={madison.tp=1..}] run function madison:nav/teleport
 scoreboard players set @a[scores={madison.tp=..-1}] madison.tp 0
 scoreboard players enable @a madison.tp

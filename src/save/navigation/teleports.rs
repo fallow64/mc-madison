@@ -149,7 +149,7 @@ pub(super) fn install(dir: &str, w: &crate::World) {
     fs::write(root.join("nav/teleport.mcfunction"), go).unwrap();
 
     // The atlas starts in the offhand. Leave slot one free for its Use action.
-    let mut give = String::from("scoreboard players set @s madison.book 4\n");
+    let mut give = String::from("scoreboard players set @s madison.book 5\n");
     // Recovery also refreshes a guide that was in storage during an upgrade.
     for slot in ["hotbar.*", "inventory.*", "weapon.offhand"] {
         writeln!(
@@ -186,7 +186,7 @@ pub(super) fn install(dir: &str, w: &crate::World) {
         )
         .unwrap();
     }
-    upgrade.push_str("scoreboard players set @s madison.book 4\n");
+    upgrade.push_str("scoreboard players set @s madison.book 5\n");
     fs::write(root.join("nav/upgrade_book.mcfunction"), upgrade).unwrap();
     // Keep the original recovery command available.
     fs::write(root.join("compass.mcfunction"), "function madison:book\n").unwrap();

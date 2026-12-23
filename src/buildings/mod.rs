@@ -100,7 +100,7 @@ fn wall_color(s: &str) -> Option<&'static str> {
         return Some(if r.saturating_sub(g) > 35 && g.saturating_sub(b) < 45 {
             "bricks"
         } else if r.saturating_sub(b) > 33 {
-            "smooth_sandstone"
+            "white_terracotta"
         } else if b.saturating_sub(r) > 24 {
             "cyan_terracotta"
         } else if g < 75 {
@@ -114,9 +114,9 @@ fn wall_color(s: &str) -> Option<&'static str> {
         });
     }
     Some(match s {
-        "tan" | "beige" | "sandstone" | "yellow" | "cream" | "limestone" | "sand" => {
-            "smooth_sandstone"
-        }
+        "sandstone" => "sandstone",
+        "limestone" => "smooth_quartz",
+        "tan" | "beige" | "yellow" | "cream" | "sand" => "white_terracotta",
         "red" | "brick" | "brick_red" | "red_brown" => "bricks",
         "orange" => "terracotta",
         "brown" | "dark_red" | "maroon" => "brown_terracotta",
@@ -475,7 +475,7 @@ fn build(
     } else if !canopy && let Some(block) = survey::material(&lot.wall, seed, prewar) {
         block
     } else if historic {
-        ["bricks", "stone_bricks", "cut_sandstone"][seed % 3]
+        ["bricks", "stone_bricks", "quartz_bricks"][seed % 3]
     } else if retail && !highrise {
         [
             "bricks",
@@ -525,7 +525,7 @@ fn build(
         // Older brickwork retains its warm stone lintels. Newer buildings
         // use precast bands, with darker steel framing on tall curtain walls.
         if prewar {
-            "smooth_sandstone"
+            "white_terracotta"
         } else if curtain && highrise {
             "polished_andesite"
         } else if lot.year >= 1990 {
@@ -1139,7 +1139,7 @@ fn build(
                                 project(
                                     h,
                                     if historic && !masonry {
-                                        "sandstone"
+                                        "quartz_bricks"
                                     } else {
                                         wall
                                     },

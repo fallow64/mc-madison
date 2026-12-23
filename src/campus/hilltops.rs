@@ -244,6 +244,8 @@ fn washburn(w: &mut World) {
 }
 
 fn van_hise(w: &mut World) {
+    const PANEL: &str = "white_terracotta";
+    const PIER: &str = "smooth_stone";
     // Linden Drive datum 74, hill entrance 86, west wing 93, main roof 148.
     let tower = |x: i32, z: i32| {
         let (a, b) = ((x + 1077).abs(), (z + 359).abs());
@@ -303,7 +305,7 @@ fn van_hise(w: &mut World) {
                         a == 9 && b <= 17 && b % 3 != 0
                     };
                     if !window {
-                        if a == 6 || b == 19 { TRIM } else { BUFF }
+                        if a == 6 || b == 19 { PIER } else { PANEL }
                     } else if level == 0 {
                         SILL
                     } else if level == 3 {
@@ -320,7 +322,7 @@ fn van_hise(w: &mut World) {
                     if !high && y >= roof - 2 {
                         "smooth_stone"
                     } else if high && (a == 6 || b == 19) || !high && bay.rem_euclid(5) < 3 {
-                        BUFF
+                        PANEL
                     } else if level == 0 {
                         SILL
                     } else {
@@ -393,7 +395,7 @@ fn van_hise(w: &mut World) {
                 90
             })..=145
             {
-                w.set(-1077 + 10 * side, y, -359 + 3 * bay, TRIM);
+                w.set(-1077 + 10 * side, y, -359 + 3 * bay, PIER);
             }
         }
         for d in -19i32..=19 {

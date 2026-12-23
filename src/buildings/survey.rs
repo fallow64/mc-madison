@@ -546,8 +546,8 @@ pub fn material(s: &str, seed: usize, prewar: bool) -> Option<&'static str> {
             }
         }
         "Stone" if prewar => [
-            "smooth_sandstone",
-            "cut_sandstone",
+            "quartz_bricks",
+            "light_gray_terracotta",
             "sandstone",
             "polished_diorite",
             "stone_bricks",
@@ -556,13 +556,13 @@ pub fn material(s: &str, seed: usize, prewar: bool) -> Option<&'static str> {
             "polished_diorite",
             "smooth_stone",
             "stone_bricks",
-            "cut_sandstone",
+            "white_terracotta",
         ][seed % 4],
         "Masonry Facing" => [
             "quartz_bricks",
             "polished_diorite",
             "stone_bricks",
-            "cut_sandstone",
+            "white_terracotta",
         ][seed % 4],
         "Stucco" => [
             "white_concrete",

@@ -5,23 +5,23 @@ Major landmarks	Monona Terrace	Rooftop fountain facing downtown	1075	79	149	136	
 Major landmarks	Camp Randall	South end zone facing the scoreboard	-1585	64	307	178	-6
 Major landmarks	Bascom Hill	Lincoln and the columns of Bascom Hall	-818	91	-317	85	-12
 Major landmarks	State Street	The shops and lights of the pedestrian mall	329	67	-220	-94	-6
-Downtown	Capitol Rotunda	Look up into the coffered dome	746	88	-204	-45	-36
-Downtown	The Square	Restaurants across from the Capitol	785	80	-352	-135	-9
-Downtown	King Street	The marquee of the Majestic Theatre	1018	78	-185	0	-21
-Downtown	City Hall	The limestone Municipal Building	940	78	14	-132	-6
-Downtown	Central Library	West Mifflin reading rooms	486	69	-110	46	2
-Downtown	Mansion Hill	The sandstone Mansion Hill Inn	502	82	-660	48	-12
+Around town	Capitol Rotunda	Look up into the coffered dome	746	88	-204	-45	-36
+Around town	East Campus Mall	Shops along the campus pedestrian mall	-465	66	47	176	-6
+Around town	King Street	The marquee of the Majestic Theatre	1018	78	-185	0	-21
+Around town	City Hall	The limestone Municipal Building	940	78	14	-132	-6
+Around town	Central Library	West Mifflin reading rooms	486	69	-110	46	2
+Around town	Mansion Hill	The sandstone Mansion Hill Inn	502	82	-660	48	-12
 UW–Madison	Library Mall	Fountain between the two libraries	-448	64	-295	164	-2
-UW–Madison	Red Gym	The armory and its red brick towers	-434	63	-350	-161	-14
+UW–Madison	Mosse Humanities	Concrete terraces of the George L. Mosse Humanities Building	-579	67	-151	-115	-10
 UW–Madison	Science Hall	The tower at the foot of Bascom Hill	-557	66	-345	102	-15
 UW–Madison	Grainger Hall	Business school rotunda and atrium	-627	68	-47	15	-12
 UW–Madison	Morgridge Hall	The computing atrium at Orchard Street	-1099	68	-64	-10	-16
-UW–Madison	Memorial Union	The front steps on Langdon Street	-518	65	-374	180	-14
+UW–Madison	Chadbourne	The front court of Chadbourne Residence Hall	-650	69	-173	-24	-16
 Sports	Kohl Center	Courtside at the Badgers basketball arena	-285	55	372	-156	-13
 Sports	LaBahn Arena	On the ice at the hockey rink	-454	58	315	-65	-6
 Sports	Field House	The volleyball court under the arched roof	-1581	67	420	146	-9
-Sports	The Nick	Competition pool and diving boards	-436	59	242	-90	4
-Sports	South End Club	Field views and the illuminated Wisconsin W	-1594	71	350	-48	8
+Sports	The Nick	Main entrance to the Nicholas Recreation Center	-464	66	193	0	-9
+Sports	Southwest Path	Tree-lined stretch of the Southwest Commuter Path	-839	63	273	76	0
 Sports	Memorial Arch	The east approach through Camp Randall Park	-1296	65	144	90	-15
 Nature & parks	Lakeshore Path	Howard Temin Path along Mendota	-806	63	-526	112	2
 Nature & parks	Alumni Park	Fountain and sculpture garden	-453	63	-370	-174	9
@@ -41,21 +41,21 @@ Shops & dining	Food Carts	The lunch carts on Library Mall	-393	64	-253	-162	0
 Shops & dining	Colectivo	The coffee shop on State Street	-176	65	-246	0	-5
 Shops & dining	Leopold’s	Books and coffee on Regent Street	-1181	61	537	0	-6
 Shops & dining	Rathskeller	Timber tables under the vaulted ceiling	-516	65	-421	0	0
-On the water	Goodspeed Pier	Walk out on Lake Mendota	-381	62	-500	180	2
-On the water	Edgewater	At the foot of the public lakeside stairs	246	61	-733	-44	-18
-On the water	Law Park	The pier by John Nolen Drive	659	60	671	118	2
-On the water	Grand Terrace	The curved windows over Lake Monona	1079	71	157	-45	0
-On the water	Lake Vista Café	Rooftop seating and umbrellas	1138	79	121	83	3
-On the water	Monona Bay	The Brittingham Boathouse by the bay	328	60	931	121	-4
+Lakeside	Goodspeed Pier	Walk out on Lake Mendota	-381	62	-500	180	2
+Lakeside	Edgewater	At the foot of the public lakeside stairs	246	61	-733	-44	-18
+Lakeside	Law Park	The pier by John Nolen Drive	659	60	671	118	2
+Lakeside	Memorial Union	The front steps on Langdon Street	-518	65	-374	180	-14
+Lakeside	Red Gym	The armory and its red brick towers	-434	63	-350	-161	-14
+Lakeside	Monona Bay	The Brittingham Boathouse by the bay	328	60	931	121	-4
 Stages & halls	Orpheum Theatre	Balcony view of the gilded stage	390	74	-266	137	9
 Stages & halls	Overture Hall	Balcony overlooking the organ and stage	415	76	-155	-45	8
 Stages & halls	Assembly Chamber	The state Assembly under its skylight	711	94	-198	90	5
-Stages & halls	Senate Chamber	The Wisconsin Senate floor	752	94	-153	0	4
+Stages & halls	Vilas Hall	The entrance facing East Campus Mall	-465	66	-21	113	-6
 Stages & halls	Vilas Theater	Thrust stage inside Vilas Hall	-553	66	35	180	3
 Stages & halls	Historical Society	The reading room with green desk lamps	-524	74	-329	-45	8
 Hidden gems	College Library	Window desks overlooking the sailboats	-663	77	-484	-115	8
 Hidden gems	The Sett	Eight bowling lanes below Union South	-1171	61	99	0	5
 Hidden gems	Daily Scoop	Ice cream counter inside Memorial Union	-472	65	-420	-90	1
-Hidden gems	Climbing Wall	Two ladder routes at Sett Recreation	-1176	61	83	90	-23
+Hidden gems	Greenbush	Front porches on a neighborhood walk	-949	64	808	77	0
 Hidden gems	Milwaukee Depot	The preserved locomotive on West Washington	-94	63	535	135	-5
 Hidden gems	Carillon Tower	The bells above the campus paths	-942	88	-381	180	-20
