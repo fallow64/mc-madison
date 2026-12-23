@@ -136,7 +136,7 @@ public final class Madison extends JavaPlugin implements Listener {
 
                 Right-click the map to change zoom.
                 Open the book to find teleports.
-                Use /report <message> to flag a map issue where you're standing.""", YELLOW));
+                Use /report <message> to flag a map issue.""", WHITE));
     }
     @EventHandler public void quit(PlayerQuitEvent e) { leave(e.getPlayer()); }
     @EventHandler public void changeWorld(PlayerChangedWorldEvent e) {
