@@ -226,6 +226,15 @@ fn field(c: &mut Column, t: &[String]) {
         &t[k]
     };
     c.put(63, paint);
+    // Offset alternate rows to soften the diamond pattern of block light.
+    // Keep the wash below the crossbars and clear of the sideline equipment.
+    if b <= 56 && v % 4 == 0 {
+        if a <= 24 && (u + v / 2) % 4 == 0 {
+            c.put(65, "light[level=15]");
+        } else if a == 30 && b <= 40 {
+            c.put(65, "light[level=12]");
+        }
+    }
     if b == 55 && a <= 3 {
         c.put(67, "yellow_concrete")
     }
@@ -412,6 +421,21 @@ fn lower(c: &mut Column, r: i32, gap: i32, angle: f64) {
     }
 }
 
+// A double row of lamps under a shallow hood on each existing rim mast.
+fn floodlights(c: &mut Column, base: i32, offset: i32) {
+    if offset == 0 {
+        c.span(base, base + 3, STEEL);
+    }
+    if offset.abs() <= 3 {
+        c.span(
+            base + 4,
+            base + 5,
+            if offset.abs() == 3 { DARK } else { LIT },
+        );
+        c.put(base + 6, "stone_slab");
+    }
+}
+
 fn west(c: &mut Column, r: i32, gap: i32, angle: f64) {
     // Exposed triangular end trusses and the south-facing video panel.
     if (0.78..0.81).contains(&angle) && (58..=87).contains(&r) {
@@ -540,13 +564,7 @@ fn west(c: &mut Column, r: i32, gap: i32, angle: f64) {
     }
     if r == if press { 80 } else { 86 } {
         let y = if press { 107 } else { 102 };
-        if b % 14 == 0 {
-            c.span(y, y + 3, "light_gray_concrete")
-        }
-        if b % 14 <= 2 || b % 14 >= 12 {
-            c.put(y + 4, LIT);
-            c.put(y + 5, "stone_slab")
-        }
+        floodlights(c, y, (b + 7) % 14 - 7);
     }
 }
 
@@ -638,13 +656,7 @@ fn east(c: &mut Column, r: i32, angle: f64) {
         c.put(104, DARK)
     } else if r == 81 {
         let phase = (b.min(37) + (angle * 81.).round() as i32) % 12;
-        if phase == 6 {
-            c.span(101, 103, STEEL)
-        }
-        if (4..=8).contains(&phase) {
-            c.put(104, LIT);
-            c.put(105, "stone_slab")
-        }
+        floodlights(c, 100, phase - 6);
     }
 }
 
