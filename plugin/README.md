@@ -35,7 +35,7 @@ In Adventure mode, right-click a Little Free Library shelf to read the story. Th
 
 Select the empty first slot and right click air to zoom the offhand map. The action bar shows the name of where you are. Zoom resets when you leave.
 
-Use `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. Jump while falling to open the elytra, then right click with slot 2 to boost. You start with 64 rockets in slot 2. When you have fewer than 32, the plugin tops the stack back up to 64 within ten ticks. It leaves occupied slots and existing gear alone.
+Use `/atlas map` to recover a missing map and `/atlas zoom` to cycle scales. In Adventure mode, you can't drop items in Madison. Firework rockets only work as elytra boosts. Jump while falling to open the elytra, then right click with slot 2 to boost. You start with 64 rockets in slot 2. When you have fewer than 32, the plugin tops the stack back up to 64 within ten ticks. It leaves occupied slots and existing gear alone.
 
 ## Find a destination
 

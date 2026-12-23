@@ -55,6 +55,7 @@ public final class Madison extends JavaPlugin implements Listener {
         view.addRenderer(renderer);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(new DisplayShelves(world), this);
+        Bukkit.getPluginManager().registerEvents(new VisitorRules(world), this);
         heartbeat();
         world.getPlayers().forEach(this::enter);
         Bukkit.getScheduler().runTaskTimer(this, () -> world.getPlayers().forEach(this::caption), 5, 5);
