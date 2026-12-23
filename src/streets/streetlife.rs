@@ -543,7 +543,7 @@ pub fn detail(w: &mut World) {
         .filter(|(p, t)| street_item(w, *p, t["amenity"].as_str().unwrap(), t))
         .count();
     eprintln!(
-        "Street details: {signs} stops, {buses} buses, {coaches} coaches, {cars} parked cars, {arterial} arterial cars, {placed} street furnishings"
+        "Street details: {signs} stops, {buses} corridor buses, {coaches} coaches, {cars} parked cars, {arterial} arterial cars, {placed} street furnishings"
     );
 }
 
@@ -708,120 +708,16 @@ fn intercity(w: &mut World, p: Site) {
 // Metro's standard fleet, white with a diagonal blue band or blue brow.
 // https://www.cityofmadison.com/sites/default/files/metro/images/banners/contact-banner.jpg
 fn bus(w: &mut World, origin: Site, display: &str, coach: bool) -> bool {
-    let band = origin.dir == 3;
-    let yaw = (origin.dir as f32 - 1.) * std::f32::consts::FRAC_PI_2;
     for across in 1..=7 {
         for along in [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5] {
             let p = origin.offset(-across, along);
-            let y = p.ground(w);
-            if !(-1..=0).all(|i| {
-                (-9..=3).all(|j| {
-                    let q = p.offset(i, j);
-                    q.open(w, y) && q.floor(w) == "gray_concrete"
-                })
-            }) {
+            if !bus_cells(p, false)
+                .all(|(q, _)| q.open(w, p.ground(w)) && q.floor(w) == "gray_concrete")
+            {
                 continue;
             }
-            for i in -1..=0 {
-                for j in -9..=2 {
-                    for h in 1..=3 {
-                        p.offset(i, j).put(w, h, "barrier");
-                    }
-                }
-            }
-            let white = if coach {
-                "light_gray_concrete"
-            } else {
-                "white_concrete"
-            };
-            let blue = if coach {
-                "black_concrete"
-            } else {
-                "blue_concrete"
-            };
-            let dark = "black_concrete";
-            let mut m = w.model(p.x, y + 1, p.z, yaw, 1.75);
-            m.put(white, [-3.5, 0.82, -0.5], [11.94, 1.02, 2.16]);
-            m.put("gray_concrete", [-3.5, 1.98, -0.5], [11.87, 1.3, 2.13]);
-            m.put(blue, [-3.5, 1.26, -0.5], [11.96, 0.19, 2.18]);
-            m.put(
-                if band { white } else { blue },
-                [-3.5, 2.81, -0.5],
-                [11.95, 0.36, 2.16],
-            );
-            let roof = 2.81 + 0.36 / 2.;
-            m.put("smooth_stone", [-5., roof + 0.15, -0.5], [4.8, 0.3, 1.67]);
-            m.put(dark, [2.49, 2.75, -0.5], [0.06, 0.46, 2.14]);
-            for side in [-1., 1.] {
-                let edge = -0.5 + side * 1.07;
-                for j in [-7., 0.] {
-                    m.put(dark, [j, 0.5, edge], [1., 1., 0.22]);
-                    m.put(
-                        "polished_andesite",
-                        [j, 0.5, edge + side * 0.12],
-                        [0.51, 0.51, 0.06],
-                    );
-                }
-                for j in [-9.35, -7.45, -5.55, -3.5, -1.6, 0.3, 2.3] {
-                    m.put(dark, [j, 1.99, edge], [0.12, 1.27, 0.045]);
-                }
-                if coach {
-                    m.put(
-                        "yellow_terracotta",
-                        [-3.5, 1.12, edge + side * 0.025],
-                        [11.87, 0.09, 0.04],
-                    );
-                    for j in [-6.1, -4.35, -2.6, -0.85] {
-                        m.put(
-                            "gray_concrete",
-                            [j, 0.68, edge + side * 0.025],
-                            [0.06, 0.72, 0.04],
-                        );
-                    }
-                }
-                if band {
-                    m.angled(
-                        blue,
-                        [-5.7, 0.79, edge + side * 0.02],
-                        [1.3, 0.90, 0.04],
-                        0.,
-                        -0.35,
-                    );
-                }
-                m.put(
-                    "smooth_quartz",
-                    [2.49, 0.86, -0.5 + side * 0.75],
-                    [0.07, 0.23, 0.43],
-                );
-                m.put(
-                    "red_concrete",
-                    [-9.49, 0.86, -0.5 + side * 0.75],
-                    [0.07, 0.28, 0.26],
-                );
-            }
-            for door in [-4.1, 1.24] {
-                if coach && door < 0. {
-                    continue;
-                }
-                m.put(dark, [door, 1.42, 0.61], [1.16, 2.32, 0.09]);
-                for i in [-0.26, 0.26] {
-                    m.put("gray_concrete", [door + i, 1.63, 0.67], [0.42, 1.66, 0.04]);
-                }
-            }
-            let front = p.offset(0, 2);
-            let (dx, dz) = DIR[p.dir];
-            w.inscription(
-                [
-                    front.x as f64 + 0.5 + 0.54 * dx as f64 + 0.5 * dz as f64,
-                    y as f64 + 3.59,
-                    front.z as f64 + 0.5 + 0.54 * dz as f64 - 0.5 * dx as f64,
-                ],
-                [yaw.to_degrees() - 90., 0.],
-                [1.12, 1.12],
-                display,
-                "#FFB332",
-                false,
-            );
+            let y = p.ground(w);
+            draw_bus(w, p, y, false, display, coach);
             // Flush landing pads only on the existing verge at each door.
             for j in [-4, 1] {
                 for d in 0..2 {
@@ -836,15 +732,167 @@ fn bus(w: &mut World, origin: Site, display: &str, coach: bool) -> bool {
                     }
                 }
             }
-            eprintln!(
-                "Metro bus front at {}, {} ({display})",
-                p.offset(0, 2).x,
-                p.offset(0, 2).z
-            );
             return true;
         }
     }
     false
+}
+
+// Like the parked cars, rotate the collision cells with the rendered
+// model. Diagonal f and r units are 1/√2 blocks along and across the bus.
+// The last row is reserved as clearance in front of the bumper.
+fn bus_cells(p: Site, diagonal: bool) -> impl Iterator<Item = (Site, bool)> {
+    let (rear, front, left) = if diagonal { (-13, 4, -2) } else { (-9, 3, -1) };
+    (rear..=front).flat_map(move |f| {
+        (left..=0).filter_map(move |r| {
+            let q = if diagonal {
+                if (f + r) % 2 != 0 {
+                    return None;
+                }
+                p.offset((f + r) / 2, (f - r) / 2)
+            } else {
+                p.offset(r, f)
+            };
+            Some((q, f == front))
+        })
+    })
+}
+
+// These four stops sit on roads that receive their final grade and paint
+// after street furniture. Check the finished road beneath the whole body,
+// using the front axle position and eighth turns clockwise from north.
+pub(crate) fn landmark_buses(w: &mut World) {
+    for (x, y, z, heading, display) in [
+        (-545, 64, -368, 6, "80 LANGDON"), // #10, Memorial Union
+        (-537, 65, -82, 6, "UNIVERSITY"),  // #0200, East Campus Mall
+        (315, 66, -243, 1, "28 STATE"),    // #0145, Johnson at State
+        (691, 76, -311, 5, "CAPITOL SQ"),  // #10081, Capitol Square
+    ] {
+        let p = Site {
+            x,
+            z,
+            dir: heading / 2,
+        };
+        let diagonal = heading % 2 == 1;
+        if bus_cells(p, diagonal).all(|(q, _)| {
+            w.get(q.x, y, q.z) == "gray_concrete"
+                && (1..=5).all(|h| w.get(q.x, y + h, q.z) == "air")
+        }) {
+            draw_bus(w, p, y, diagonal, display, false);
+        } else {
+            eprintln!("Bus stop blocked at {x}, {z} ({display})");
+        }
+    }
+}
+
+fn draw_bus(w: &mut World, p: Site, y: i32, diagonal: bool, display: &str, coach: bool) {
+    for (q, clearance) in bus_cells(p, diagonal) {
+        if !clearance {
+            for h in 1..=3 {
+                w.set(q.x, y + h, q.z, "barrier");
+            }
+        }
+    }
+    let band = p.dir == 3;
+    let heading = 2 * p.dir + usize::from(diagonal);
+    let yaw = (heading as f32 - 2.) * std::f32::consts::FRAC_PI_4;
+    let white = if coach {
+        "light_gray_concrete"
+    } else {
+        "white_concrete"
+    };
+    let blue = if coach {
+        "black_concrete"
+    } else {
+        "blue_concrete"
+    };
+    let dark = "black_concrete";
+    let mut m = w.model(p.x, y + 1, p.z, yaw, 1.75);
+    m.put(white, [-3.5, 0.82, -0.5], [11.94, 1.02, 2.16]);
+    m.put("gray_concrete", [-3.5, 1.98, -0.5], [11.87, 1.3, 2.13]);
+    m.put(blue, [-3.5, 1.26, -0.5], [11.96, 0.19, 2.18]);
+    m.put(
+        if band { white } else { blue },
+        [-3.5, 2.81, -0.5],
+        [11.95, 0.36, 2.16],
+    );
+    let roof = 2.81 + 0.36 / 2.;
+    m.put("smooth_stone", [-5., roof + 0.15, -0.5], [4.8, 0.3, 1.67]);
+    m.put(dark, [2.49, 2.75, -0.5], [0.06, 0.46, 2.14]);
+    for side in [-1., 1.] {
+        let edge = -0.5 + side * 1.07;
+        for j in [-7., 0.] {
+            m.put(dark, [j, 0.5, edge], [1., 1., 0.22]);
+            m.put(
+                "polished_andesite",
+                [j, 0.5, edge + side * 0.12],
+                [0.51, 0.51, 0.06],
+            );
+        }
+        for j in [-9.35, -7.45, -5.55, -3.5, -1.6, 0.3, 2.3] {
+            m.put(dark, [j, 1.99, edge], [0.12, 1.27, 0.045]);
+        }
+        if coach {
+            m.put(
+                "yellow_terracotta",
+                [-3.5, 1.12, edge + side * 0.025],
+                [11.87, 0.09, 0.04],
+            );
+            for j in [-6.1, -4.35, -2.6, -0.85] {
+                m.put(
+                    "gray_concrete",
+                    [j, 0.68, edge + side * 0.025],
+                    [0.06, 0.72, 0.04],
+                );
+            }
+        }
+        if band {
+            m.angled(
+                blue,
+                [-5.7, 0.79, edge + side * 0.02],
+                [1.3, 0.90, 0.04],
+                0.,
+                -0.35,
+            );
+        }
+        m.put(
+            "smooth_quartz",
+            [2.49, 0.86, -0.5 + side * 0.75],
+            [0.07, 0.23, 0.43],
+        );
+        m.put(
+            "red_concrete",
+            [-9.49, 0.86, -0.5 + side * 0.75],
+            [0.07, 0.28, 0.26],
+        );
+    }
+    for door in [-4.1, 1.24] {
+        if coach && door < 0. {
+            continue;
+        }
+        m.put(dark, [door, 1.42, 0.61], [1.16, 2.32, 0.09]);
+        for i in [-0.26, 0.26] {
+            m.put("gray_concrete", [door + i, 1.63, 0.67], [0.42, 1.66, 0.04]);
+        }
+    }
+    let (dz, dx) = f64::from(yaw).sin_cos();
+    w.inscription(
+        [
+            p.x as f64 + 0.5 + 2.54 * dx + 0.5 * dz,
+            y as f64 + 3.59,
+            p.z as f64 + 0.5 + 2.54 * dz - 0.5 * dx,
+        ],
+        [yaw.to_degrees() - 90., 0.],
+        [1.12, 1.12],
+        display,
+        "#FFB332",
+        false,
+    );
+    eprintln!(
+        "Metro bus front at {}, {} ({display})",
+        p.x + (2. * dx).round() as i32,
+        p.z + (2. * dz).round() as i32,
+    );
 }
 
 #[cfg(test)]
@@ -864,6 +912,40 @@ mod tests {
         );
         let unknown = serde_json::json!({"ref":"0564"});
         assert_eq!(stop_lines(&unknown), ["METRO #0564", "Bus Stop", "", ""]);
+    }
+
+    #[test]
+    fn bus_barriers_follow_the_rotated_body() {
+        for heading in 0..8 {
+            let p = Site {
+                x: 0,
+                z: 0,
+                dir: heading / 2,
+            };
+            let (sin, cos) = ((heading as f64 - 2.) * std::f64::consts::FRAC_PI_4).sin_cos();
+            let mut body = std::collections::HashSet::new();
+            let mut clearance = 0;
+            for (q, ahead) in bus_cells(p, heading % 2 == 1) {
+                if ahead {
+                    assert!(q.x as f64 * cos + q.z as f64 * sin > 2.5);
+                    clearance += 1;
+                } else {
+                    assert!(body.insert((q.x, q.z)));
+                }
+            }
+            assert_eq!(clearance, 2);
+            // Test cell centres against the model's 11.94 by 2.16 body.
+            for x in -10..=10 {
+                for z in -10..=10 {
+                    let u = x as f64 * cos + z as f64 * sin;
+                    let v = z as f64 * cos - x as f64 * sin;
+                    assert_eq!(
+                        body.contains(&(x, z)),
+                        (u + 3.5).abs() < 5.97 && (v + 0.5).abs() < 1.08
+                    );
+                }
+            }
+        }
     }
 
     #[test]

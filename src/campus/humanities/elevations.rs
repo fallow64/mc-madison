@@ -20,9 +20,9 @@ pub(super) fn side(w: &mut World, x: i32, z: i32, u: i32, v: i32, depth: i32, to
                 RIB
             } else if y == 66 + depth {
                 if west {
-                    "smooth_sandstone_stairs[facing=east]"
+                    "polished_andesite_stairs[facing=east]"
                 } else {
-                    "smooth_sandstone_stairs[facing=west]"
+                    "polished_andesite_stairs[facing=west]"
                 }
             } else if y < 66 + depth {
                 if depth == 3 && y == 68 { GLASS } else { CAST }
@@ -57,11 +57,12 @@ pub(super) fn side(w: &mut World, x: i32, z: i32, u: i32, v: i32, depth: i32, to
         }
         for y in 76..=85 {
             let b = match y {
+                // A pale course of masonry caps the two concrete beams.
                 84.. => {
                     if joint {
                         TRIM
                     } else {
-                        "cut_sandstone"
+                        "quartz_bricks"
                     }
                 }
                 83 if depth == 0 && bay % 2 == 1 && !joint => "air",
@@ -100,7 +101,7 @@ pub(super) fn side(w: &mut World, x: i32, z: i32, u: i32, v: i32, depth: i32, to
     // The equipment screens sit back from a pale, level coping. Keep
     // the surveyed heights of the larger rooftop service enclosures.
     if depth <= 2 {
-        w.set(x, 86, z, "smooth_sandstone_slab");
+        w.set(x, 86, z, "smooth_stone_slab");
         for y in 87..=top {
             w.set(x, y, z, "air");
         }

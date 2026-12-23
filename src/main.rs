@@ -97,6 +97,7 @@ fn main() {
     landscape::gardens::detours::detail(&mut w);
     buildings::halls::detail(&mut w);
     buildings::rooms::finish_windows(&mut w);
+    streets::streetlife::landmark_buses(&mut w);
     world::finish::complete(&mut w);
     w.finish_cars();
 

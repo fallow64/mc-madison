@@ -132,6 +132,20 @@ fn wall_color(s: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+// Facade finishes depend on the substrate. Keep the roof colour lookup
+// independent so a warm roof still has matching stairs and ridge slabs.
+fn tagged_wall(colour: &str, material: &str) -> Option<&'static str> {
+    match (colour, material) {
+        (_, "sandstone") => Some("sandstone"),
+        (_, "limestone") => Some("smooth_quartz"),
+        ("tan" | "beige" | "cream" | "yellow", "brick") => Some("cut_sandstone"),
+        ("tan" | "beige" | "cream", _) => Some("white_terracotta"),
+        ("indianred", _) => Some("bricks"),
+        ("darkred", _) => Some("brown_terracotta"),
+        _ => wall_color(colour).or_else(|| wall_color(material)),
+    }
+}
+
 // Distance in Manhattan steps from a facade. Use the same footprint as the
 // shell so interior fixtures also follow diagonal walls and courtyard returns.
 fn facade_depth(
@@ -451,9 +465,10 @@ fn build(
         "smooth_sandstone"
     } else if ramp {
         "light_gray_concrete"
-    } else if let Some(c) =
-        wall_color(tag(t, "building:colour")).or_else(|| wall_color(tag(t, "building:material")))
-    {
+    } else if let Some(c) = tagged_wall(
+        &tag(t, "building:colour").to_ascii_lowercase(),
+        tag(t, "building:material"),
+    ) {
         c
     } else if name.contains("hampton inn") || name.contains("brunch club") {
         "bricks"
@@ -466,7 +481,7 @@ fn build(
             "bricks",
             "bricks",
             "brown_terracotta",
-            "smooth_sandstone",
+            "white_terracotta",
             "polished_granite",
         ][seed % 5]
     } else if house {
@@ -478,13 +493,13 @@ fn build(
             "calcite",
             "light_gray_terracotta",
             "white_concrete",
-            "smooth_sandstone",
+            "pale_oak_planks",
         ][seed % 8]
     } else if r - b > 26 || r - g > 12 {
         "bricks"
     } else if highrise {
         [
-            "smooth_sandstone",
+            "smooth_stone",
             "light_gray_concrete",
             "bricks",
             "white_concrete",
@@ -494,7 +509,7 @@ fn build(
     } else {
         [
             "bricks",
-            "smooth_sandstone",
+            "quartz_bricks",
             "bricks",
             "polished_granite",
             "light_gray_concrete",
@@ -507,7 +522,17 @@ fn build(
         wall,
         "bricks" | "brown_terracotta" | "cinnabar_bricks" | "mud_bricks"
     ) {
-        "smooth_sandstone"
+        // Older brickwork retains its warm stone lintels. Newer buildings
+        // use precast bands, with darker steel framing on tall curtain walls.
+        if prewar {
+            "smooth_sandstone"
+        } else if curtain && highrise {
+            "polished_andesite"
+        } else if lot.year >= 1990 {
+            "smooth_quartz"
+        } else {
+            "smooth_stone"
+        }
     } else if capitol || house || museum || historic {
         "smooth_quartz"
     } else {
@@ -1482,6 +1507,16 @@ pub fn build_city(w: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn warm_facades_respect_material() {
+        assert_eq!(tagged_wall("tan", "brick"), Some("cut_sandstone"));
+        assert_eq!(tagged_wall("tan", "stucco"), Some("white_terracotta"));
+        assert_eq!(tagged_wall("tan", "sandstone"), Some("sandstone"));
+        assert_eq!(tagged_wall("", "limestone"), Some("smooth_quartz"));
+        assert_eq!(tagged_wall("red", "brick"), Some("bricks"));
+        assert_eq!(tagged_wall("", ""), None);
+    }
 
     #[test]
     fn courtyard_depth_follows_both_walls() {

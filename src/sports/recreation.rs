@@ -1,6 +1,7 @@
 //! The Nick and LaBahn. UW RecWell's Nick-Floor-Maps.pdf has east at
 //! the top. Roof breaks and plant locations follow the 2024 Dane ortho
 //! and 304771 returns. Both buildings have sunken competition floors.
+mod recwell;
 use crate::{World, buildings::raster};
 use std::{
     collections::BTreeSet,
@@ -105,7 +106,7 @@ fn nick(w: &mut World, p: &Plan, x: i32, z: i32) {
     let entry = z == 199 && (-465..=-464).contains(&x);
     let side = x >= -348 || x <= -467;
     let bay = if front || z >= 253 { x } else { z };
-    let west = x < -439;
+    let west = x <= -435;
     let atrium = z < 222;
     let grade = if x <= -458 && z <= 202 { 65 } else { 64 };
     let track = (x + 392).abs();
@@ -179,25 +180,29 @@ fn nick(w: &mut World, p: &Plan, x: i32, z: i32) {
                 STEEL
             } else if bay.rem_euclid(14) < 4 && (69..=84).contains(&y) {
                 "gray_stained_glass"
+            } else if y < 68 {
+                "smooth_stone"
+            } else if y >= 85 || bay.rem_euclid(14) == 4 {
+                "gray_concrete"
             } else {
-                "smooth_sandstone"
+                "light_gray_concrete"
             }
         } else if y < 58 {
             "stone"
         } else if y == 58 || y == grade && (west || atrium) || y == 75 || y == 69 && z < 216 {
             "smooth_stone"
-        } else if y == 81 && (9..=49).contains(&radius) {
-            if matches!(radius, 9 | 25 | 49) {
+        } else if y == 81 && (9..=50).contains(&radius) {
+            if matches!(radius, 9 | 10 | 25 | 26 | 49 | 50) {
                 WHITE
             } else {
                 RED
             }
-        } else if y == 81 && x < -432 {
+        } else if y == 81 && x < -432 && z < 222 {
             "smooth_stone"
         } else if y == 82 && (9..=12).contains(&radius) {
             "glass"
-        } else if (70..=73).contains(&y) && !west && z >= 222 && x % 7 == 0 && z % 5 == 0 {
-            if y == 70 { LIGHT } else { WHITE }
+        } else if y == 73 && !west && z >= 222 && x % 7 == 0 {
+            if z.rem_euclid(10) < 5 { LIGHT } else { STEEL }
         } else if y == 87 || y == 74 && !west && z >= 222 {
             if x % 7 == 0 && z % 5 == 0 {
                 LIGHT
@@ -210,7 +215,7 @@ fn nick(w: &mut World, p: &Plan, x: i32, z: i32) {
             && x % 6 == 0
             && z % 6 == 0
             && (atrium || west)
-            && (y != 80 || x < -432)
+            && (y != 80 || x < -432 && z < 222)
             && (y != 68 || z < 216)
         {
             LIGHT
@@ -234,12 +239,17 @@ fn nick(w: &mut World, p: &Plan, x: i32, z: i32) {
             let step = if i % 2 == 0 { z - 208 } else { 215 - z };
             if (1..=hi - lo).contains(&step) {
                 for y in lo + 1..=hi + 2 {
-                    w.set(x, y, z, if y == lo + step { STEEL } else { AIR });
+                    let stair = if i % 2 == 0 {
+                        "polished_andesite_stairs[facing=south]"
+                    } else {
+                        "polished_andesite_stairs[facing=north]"
+                    };
+                    w.set(x, y, z, if y == lo + step { stair } else { AIR });
                 }
             }
         }
     }
-    if (-435..=-351).contains(&x) && (222..=229).contains(&z) {
+    if (-433..=-351).contains(&x) && (222..=229).contains(&z) {
         let h = 64 - (z - 222) * 6 / 7;
         for y in 59..=h {
             w.set(x, y, z, "smooth_stone")
@@ -291,21 +301,11 @@ fn nick(w: &mut World, p: &Plan, x: i32, z: i32) {
             w.set(x, y, z, TILE)
         }
     }
-    for c in [-458, -442] {
+    for c in [-459, -443] {
         court(w, x, z, 64, c);
     }
-    for c in [-458, -442, -417, -401, -385, -369] {
+    for c in [-459, -443, -417, -401, -385, -369] {
         court(w, x, z, 75, c);
-    }
-    // Dayton-facing cardio decks.
-    if (-430..=-365).contains(&x) && x % 3 == 0 && (211..=213).contains(&z) {
-        for y in [64, 69, 75] {
-            w.set(x, y + 1, z, "polished_blackstone_slab");
-            if z == 211 {
-                w.set(x, y + 1, z, STEEL);
-                w.set(x, y + 2, z, DARK);
-            }
-        }
     }
 }
 
@@ -471,9 +471,9 @@ pub fn detail(w: &mut World) {
         )
     });
     w.inscription(
-        [-464., 69.32, 198.96],
+        [-464., 69.52, 196.95],
         [180., 0.],
-        [2.55, 3.],
+        [2.1, 2.6],
         "NICHOLAS RECREATION CENTER",
         "#FFFFFF",
         true,
@@ -488,6 +488,9 @@ pub fn detail(w: &mut World) {
     );
     for &(x, z) in &n {
         nick(w, &n, x, z)
+    }
+    if n.contains(&(-464, 199)) {
+        recwell::finish(w, &n);
     }
     for &(x, z) in &l {
         labahn(w, &l, x, z)

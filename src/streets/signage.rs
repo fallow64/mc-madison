@@ -278,6 +278,17 @@ fn site(w: &World, x: i32, z: i32, stop: Option<&Panel>, panels: &[Panel]) -> Op
     if y == 0 || y + height >= 192 {
         return None;
     }
+    // A level lobby can look exactly like a sidewalk. Two overhead
+    // storeys distinguish indoor sites from trees or a single canopy.
+    let floor = |h| {
+        matches!(
+            w.get(x, y + h, z),
+            "smooth_stone" | "smooth_quartz" | "birch_planks" | "white_concrete"
+        )
+    };
+    if (4..=6).any(floor) && (8..=12).any(floor) {
+        return None;
+    }
     let cost = match w.get(x, y, z) {
         "grass_block" | "moss_block" | "dirt" | "gravel" => 0,
         "smooth_stone"

@@ -2,7 +2,8 @@
 //! 304771/304772 and 305771. Work in metres along each building's own bays,
 //! but rasterize the OSM outlines exactly like the underlying building pass.
 use crate::{World, buildings::raster};
-const STONE: &str = "smooth_sandstone";
+// The fine taupe texture reads as the weathered piers around Library Mall.
+const STONE: &str = "stripped_poplar_wood";
 const METAL: &str = "polished_deepslate";
 const LIGHT: &str = "ochre_froglight";
 const GLASS: &str = "light_gray_stained_glass";
@@ -202,7 +203,7 @@ fn memorial_wall(u: i32, v: i32, y: i32, top: i32) -> &'static str {
         (bay - 11).rem_euclid(5) < 3
     };
     if y == top - 1 || y == 69 || y == 64 {
-        "cut_sandstone"
+        "smooth_stone"
     } else if top == 104 {
         if y == 101 {
             "polished_basalt"
@@ -217,8 +218,6 @@ fn memorial_wall(u: i32, v: i32, y: i32, top: i32) -> &'static str {
         } else {
             "gray_stained_glass"
         }
-    } else if bay % 5 == 0 {
-        "bone_block"
     } else {
         STONE
     }

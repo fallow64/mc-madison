@@ -66,8 +66,8 @@ Gordon Dining and Event Center	smooth_sandstone	brown_terracotta	gray_stained_gl
 Hilton Garden Inn	gray_concrete	white_concrete	gray_stained_glass	tower	https://www.mortenson.com/projects/hilton-garden-inn-madison
 Saint Paul University Catholic Center	bricks	smooth_quartz	gray_stained_glass	heritage	https://adoremus.org/2019/02/the-light-shines-in-the-darkness-the-new-st-paul-university-catholic-center-in-madison-wisconsin/
 Hamel Music Center	gray_concrete	smooth_stone	gray_stained_glass	curtain	https://news.wisc.edu/stay-tuned-hamel-music-center-gets-ready-for-opening/
-Memorial Library	smooth_sandstone	light_gray_concrete	gray_stained_glass	tower	https://www.dailycardinal.com/article/2025/09/uw-madison-reduces-closes-some-libraries-due-to-budget-cuts?ct=content_open
-Pyle Center	smooth_sandstone	smooth_stone	light_blue_stained_glass	ribbon	https://www.ssec.wisc.edu/meetings/gsics/
+Memorial Library	stripped_poplar_wood	smooth_stone	gray_stained_glass	tower	https://www.dailycardinal.com/article/2025/09/uw-madison-reduces-closes-some-libraries-due-to-budget-cuts?ct=content_open
+Pyle Center	quartz_bricks	smooth_stone	light_blue_stained_glass	ribbon	https://www.ssec.wisc.edu/meetings/gsics/
 Chapter	terracotta	gray_concrete	black_stained_glass	tower	https://chapteratmadison.prospectportal.com/
 1 South Park UW Health Clinic	polished_granite	smooth_stone	light_gray_stained_glass	classic	https://www.uwhealth.org/locations/1-s-park-st-medical-center-1/ear-nose-and-throat-clinic-95
 Bayview Community Center	stripped_oak_wood	smooth_sandstone	gray_stained_glass	curtain	https://www.huffmankeel.com/portfolio/bayview
@@ -95,7 +95,7 @@ The Palisades	white_terracotta	smooth_stone	gray_stained_glass	balconies	https:/
 Milwaukee Road Depot	bricks	smooth_sandstone	gray_stained_glass	heritage	https://bloy.net/2023/09/24/madison-train-depot/
 The Statesider	bricks	smooth_sandstone	gray_stained_glass	classic	https://en.uhomes.com/us/madison/detail-apartments-1561844
 Gamma Phi Beta Fraternity	smooth_sandstone	smooth_quartz	gray_stained_glass	heritage	https://wisconsinhistory.org/Records/Property/HI101886
-La Ciel	smooth_sandstone	brown_terracotta	gray_stained_glass	tower	https://www.apartments.com/laciel-madison-wi/j74xqt7/
+La Ciel	white_terracotta	brown_terracotta	gray_stained_glass	tower	https://www.apartments.com/laciel-madison-wi/j74xqt7/
 French House	brown_terracotta	smooth_stone	gray_stained_glass	classic	https://www.apartments.com/the-french-house-madison-wi/pvtx0zv/
 The Embassy	bricks	smooth_sandstone	light_blue_stained_glass	balconies	https://www.oroszproperties.com/locations/the-embassy
 DoubleTree by Hilton Madison Downtown	light_gray_concrete	gray_concrete	gray_stained_glass	classic	https://www.visitmadison.com/listings/doubletree-by-hilton-madison-downtown/177545/
@@ -371,7 +371,7 @@ Butler Plaza	bricks	smooth_sandstone	gray_stained_glass	balconies	https://www.ma
 The Cantwell Building	white_concrete	smooth_sandstone	gray_stained_glass	heritage	https://www.loopnet.com/Listing/121-S-Pinckney-St-Madison-WI/39673707/
 Wisconsin Department of Children And Familes	smooth_stone	light_gray_concrete	black_stained_glass	ribbon	https://wisconsinhistory.org/Records/Property/HI106085
 The Rigby Pub	gray_concrete	dark_oak_planks	black_stained_glass	shop	https://www.visitmadison.com/listings/the-rigby-pub-grill-and-event-space/181811/
-Blair House	smooth_sandstone	white_concrete	light_gray_stained_glass	classic	https://www.redfin.com/WI/Madison/201-N-Blair-St-53703/unit-106/home/57854083
+Blair House	birch_planks	white_concrete	light_gray_stained_glass	classic	https://www.redfin.com/WI/Madison/201-N-Blair-St-53703/unit-106/home/57854083
 Wisconsin Department of Natural Resources	light_gray_concrete	smooth_stone	gray_stained_glass	ribbon	https://www.3blmedia.com/news/leedr-eb-gold-certification-awarded-gef-2
 Bellevue Apartments	bricks	smooth_sandstone	gray_stained_glass	heritage	https://www.wisconsinhistory.org/Records/NationalRegister/NR962
 Prost!	smooth_sandstone	cut_sandstone	gray_stained_glass	heritage	https://608today.6amcity.com/prost-opening-madison-wi
@@ -383,7 +383,7 @@ One 09	white_terracotta	brown_terracotta	gray_stained_glass	balconies	https://li
 Blair	gray_concrete	red_terracotta	gray_stained_glass	classic	https://www.wmtv15news.com/2025/11/15/porchlight-prepares-open-70-new-supportive-housing-units-east-washington/
 The Colony	bricks	sandstone	gray_stained_glass	balconies	https://media.showingtimeplus.com/sites/625-e-mifflin-st-madison-wi-53703-8139768
 Marina Condos	light_gray_concrete	smooth_stone	light_blue_stained_glass	balconies	https://www.loopnet.com/Listing/137-E-Wilson-St-Madison-WI/29300372/
-700 East Apartments	smooth_sandstone	gray_concrete	gray_stained_glass	balconies	https://www.700eastapts.com/gallery
+700 East Apartments	smooth_sandstone	light_gray_concrete	gray_stained_glass	balconies	https://www.700eastapts.com/gallery
 Salvation Army	white_terracotta	red_terracotta	gray_stained_glass	classic	https://isthmus.com/news/cover-story/an-already-vulnerable-group-faces-additional-challenges/
 The Beacon	sandstone	smooth_sandstone	gray_stained_glass	shop	https://www.loc8nearme.com/wisconsin/madison/the-beacon/5501436/
 Capitol Heat and Power Plant	bricks	terracotta	gray_stained_glass	heritage	https://doa.wi.gov/Pages/AboutDOA/Capitol-Heat-and-Power-Plant.aspx

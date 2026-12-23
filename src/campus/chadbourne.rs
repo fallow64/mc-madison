@@ -7,6 +7,8 @@ use std::{
 };
 
 const BUFF: &str = "smooth_sandstone";
+// Run the fine buff grain across the shaft to keep its diagonal steps subdued.
+const SHAFT: &str = "stripped_birch_wood[axis=x]";
 const SILL: &str = "smooth_quartz";
 const GLASS: &str = "gray_stained_glass";
 const LAMP: &str = "ochre_froglight";
@@ -72,6 +74,7 @@ pub fn detail(w: &mut World) {
     if plan.is_empty() {
         return;
     }
+    let mut panels = Vec::new();
     for &(x, z) in &plan {
         let top = roof(x, z);
         let edge = SIDES
@@ -87,11 +90,24 @@ pub fn detail(w: &mut World) {
             .unwrap();
         let slot = bay(x, z);
         let porch = top == 72;
+        // The blind lift tower runs uninterrupted down to the garden.
+        // Remove the generic lobby canopy only where it crosses that face.
+        let shaft = slot.is_none() && (-650..=-639).contains(&x);
+        if shaft && edge == 0 {
+            for (a, b) in SIDES {
+                if !plan.contains(&(x + a, z + b))
+                    && w.get(x + a, 72, z + b) == "polished_deepslate_slab[type=top]"
+                {
+                    w.set(x + a, 72, z + b, "air");
+                }
+            }
+        }
         let light = (x + 1).rem_euclid(5) == 0 && (z + 3).rem_euclid(5) == 0;
         for y in 68..=108 {
             let block = match y {
                 68 if z == -138 || x == -659 && z < -138 => "polished_andesite",
                 68 => "smooth_stone",
+                _ if y > edge && y <= top && (shaft || y >= 101 && top == 106) => SHAFT,
                 69..=71 if edge == 0 => {
                     if porch && y == 71 {
                         SILL
@@ -121,22 +137,45 @@ pub fn detail(w: &mut World) {
                     }
                 }
                 101 => "stone",
-                _ if y > edge => match (slot, (y - 72) % 3) {
-                    (Some(i), 1 | 2) => match i.rem_euclid(5) {
-                        // Pale enamel panels between dark paired sashes. Keep
-                        // the ribbons continuous, with the occasional blind.
-                        0 | 1 if (i / 5 + y / 3).rem_euclid(7) == 4 => "light_gray_stained_glass",
+                // Nine inset ribbons above the lobby. The opaque band
+                // includes the low wall below each pair of windows.
+                _ if y > edge => match (slot, y % 3) {
+                    (Some(i), 2) => match i.rem_euclid(5) {
+                        0 | 1 if (i.div_euclid(5) + y / 3).rem_euclid(7) == 4 => {
+                            "white_stained_glass"
+                        }
                         0 | 1 => GLASS,
                         2 => "light_gray_stained_glass",
-                        3 => "white_concrete",
-                        _ => "pale_oak_planks",
+                        _ => {
+                            panels.push((x, y, z));
+                            "white_stained_glass"
+                        }
                     },
+                    (Some(_), 1) => "cut_sandstone",
                     _ => BUFF,
                 },
                 _ if y % 3 == 0 && y < 101 => "birch_planks",
                 _ => "air",
             };
             w.set(x, y, z, block);
+        }
+    }
+
+    // Frost the green panels with white glass. At a stepped corner
+    // there may be no free backing cell, so keep the panel solid there.
+    for (x, y, z) in panels {
+        let mut backed = false;
+        for (a, b) in SIDES {
+            if !plan.contains(&(x + a, z + b))
+                && plan.contains(&(x - a, z - b))
+                && w.get(x - a, y, z - b) == "air"
+            {
+                w.set(x - a, y, z - b, "oxidized_copper");
+                backed = true;
+            }
+        }
+        if !backed {
+            w.set(x, y, z, "waxed_weathered_copper");
         }
     }
 

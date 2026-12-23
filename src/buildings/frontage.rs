@@ -794,11 +794,14 @@ fn window_dress(w: &mut World, e: &Entry, front: &[(i32, i32)]) {
     );
     let old = e.historic || (1..1955).contains(&e.site.parcel.year);
     let sill = if masonry {
-        if e.trim.contains("sandstone") {
-            "smooth_sandstone_slab[type=top]".to_string()
-        } else {
-            "polished_diorite_slab[type=top]".to_string()
-        }
+        let stone = match e.trim.as_str() {
+            "sandstone" | "cut_sandstone" | "smooth_sandstone" => "smooth_sandstone",
+            "smooth_stone" => "smooth_stone",
+            "smooth_quartz" => "smooth_quartz",
+            "polished_andesite" => "polished_andesite",
+            _ => "polished_diorite",
+        };
+        format!("{stone}_slab[type=top]")
     } else {
         let ledge = if e.wall == "spruce_planks" || e.wall == "light_gray_terracotta" {
             "pale_oak"

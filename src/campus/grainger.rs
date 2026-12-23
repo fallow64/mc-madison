@@ -7,8 +7,11 @@ use std::{
     io::{BufRead, BufReader},
 };
 
-const BUFF: &str = "smooth_sandstone";
-const TRIM: &str = "cut_sandstone";
+// The Park Street drum has warm buff piers, a pale stone cornice and
+// white panels between the two rows of bronze-framed windows.
+const BUFF: &str = "white_terracotta";
+const TRIM: &str = "quartz_bricks";
+const MULLION: &str = "nether_bricks";
 const DARK: &str = "brown_terracotta";
 const GLASS: &str = "gray_stained_glass";
 const LIGHT: &str = "ochre_froglight";
@@ -162,9 +165,9 @@ pub fn detail(w: &mut World) {
                     if y <= 68 { DARK } else { BUFF }
                 } else if x - z == -560 && y == 67 {
                     if x <= -617 {
-                        "smooth_sandstone_stairs[facing=south]"
+                        "polished_andesite_stairs[facing=south]"
                     } else {
-                        "smooth_sandstone_stairs[facing=west]"
+                        "polished_andesite_stairs[facing=west]"
                     }
                 } else {
                     "air"
@@ -176,14 +179,14 @@ pub fn detail(w: &mut World) {
                     if matches!(y, 73 | 76 | 85) {
                         DARK
                     } else {
-                        TRIM
+                        BUFF
                     }
                 } else if y == 81 || y == 82 {
-                    WHITE
+                    "white_concrete"
                 } else if y == 73 || y == 79 {
                     DARK
                 } else if (x + z).rem_euclid(4) == 0 {
-                    "red_terracotta"
+                    MULLION
                 } else {
                     GLASS
                 }
@@ -196,14 +199,12 @@ pub fn detail(w: &mut World) {
                     TRIM
                 } else if y == 72 || y == top - 2 {
                     DARK
-                } else if bay == 0 || bay == 5 {
+                } else if bay == 0 || bay == 5 || level == 0 {
                     BUFF
-                } else if level == 0 {
-                    TRIM
                 } else if level == 1 {
                     if bay == 2 || bay == 3 { DARK } else { BUFF }
                 } else if bay == 3 {
-                    "red_terracotta"
+                    MULLION
                 } else {
                     GLASS
                 }
@@ -485,7 +486,7 @@ fn court(w: &mut World) {
                     if r <= 36 {
                         "grass_block"
                     } else {
-                        "smooth_sandstone"
+                        "smooth_stone"
                     },
                 );
             }

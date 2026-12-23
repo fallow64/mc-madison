@@ -185,7 +185,7 @@ pub fn detail(w: &mut World) {
                 }
             } else if edge < y {
                 if (-17..=-10).contains(&v) && d < 13 && y < 77 {
-                    "smooth_sandstone"
+                    RIB
                 } else if y >= 86 || rib {
                     CAST
                 } else if y >= 78 {

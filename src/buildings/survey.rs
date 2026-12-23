@@ -545,18 +545,30 @@ pub fn material(s: &str, seed: usize, prewar: bool) -> Option<&'static str> {
                 ][seed % 5]
             }
         }
-        "Stone" | "Masonry Facing" => [
+        "Stone" if prewar => [
             "smooth_sandstone",
             "cut_sandstone",
             "sandstone",
             "polished_diorite",
             "stone_bricks",
         ][seed % 5],
+        "Stone" => [
+            "polished_diorite",
+            "smooth_stone",
+            "stone_bricks",
+            "cut_sandstone",
+        ][seed % 4],
+        "Masonry Facing" => [
+            "quartz_bricks",
+            "polished_diorite",
+            "stone_bricks",
+            "cut_sandstone",
+        ][seed % 4],
         "Stucco" => [
             "white_concrete",
             "white_terracotta",
-            "smooth_sandstone",
-            "calcite",
+            "light_gray_terracotta",
+            "smooth_quartz",
             "light_gray_concrete",
         ][seed % 5],
         "Wood" | "Wd" => [
@@ -605,7 +617,10 @@ mod tests {
     #[test]
     fn materials_keep_family() {
         for i in 0..20 {
-            assert_ne!(material("Stucco", i, true), Some("bricks"));
+            for prewar in [false, true] {
+                let stucco = material("Stucco", i, prewar).unwrap();
+                assert!(!stucco.contains("sandstone") && !stucco.contains("bricks"));
+            }
             assert!(material("Brick", i, false).is_some());
         }
     }
