@@ -5,7 +5,8 @@ use super::levels::{CROSSING, DRIVE, ROAD};
 use crate::ix;
 
 pub(super) fn apply(kind: &[u8], h: &[u8], levels: &mut [u8]) {
-    // Measure diagonal streets by x + sign*z. Each section has a level
+    // Measure diagonal streets by x + sign*z and east-west streets
+    // (sign zero) by their original coordinates. Each section has a level
     // landing on either side of a half-step about five metres long.
     // Limit the correction to the two surveyed heights of that rise.
     for (sign, along, across, middle, from, to) in [
@@ -21,6 +22,18 @@ pub(super) fn apply(kind: &[u8], h: &[u8], levels: &mut [u8]) {
         // West Johnson and West Wilson run on the opposite diagonal.
         (-1, 68..=94, 34..=56, 73..=79, 61, 62),
         (-1, 6..=40, 976..=994, 21..=27, 64, 63),
+        // Gilman and East Main. Clear the side streets before the turn
+        // and carry each half-step from gutter to gutter.
+        (-1, 595..=620, -225..=-205, 601..=607, 71, 72),
+        (-1, 1469..=1499, 758..=778, 1477..=1483, 73, 72),
+        // West Wilson climbs before the alley. Mifflin reaches the
+        // crossing on a level landing.
+        (-1, 345..=380, 989..=1014, 353..=359, 61, 62),
+        (-1, 163..=193, 324..=347, 173..=179, 61, 62),
+        // At St James the rise fits between a low entrance at x=-1091
+        // and the first stripe at -1087. Keep both Vilas alleys level.
+        (0, -1105..=-1081, 729..=736, -1090..=-1088, 61, 62),
+        (0, -687..=-661, 1040..=1051, -674..=-669, 61, 60),
     ] {
         for a in along {
             let step = if a < *middle.start() {
@@ -31,10 +44,13 @@ pub(super) fn apply(kind: &[u8], h: &[u8], levels: &mut [u8]) {
                 2 * to
             };
             for b in across.clone() {
-                if (a + b) % 2 != 0 {
+                let k = if sign == 0 {
+                    ix(a, b)
+                } else if (a + b) % 2 == 0 {
+                    ix((a + b) / 2, sign * (a - b) / 2)
+                } else {
                     continue;
-                }
-                let k = ix((a + b) / 2, sign * (a - b) / 2);
+                };
                 if matches!(kind[k], ROAD | DRIVE | CROSSING) && (h[k] == from || h[k] == to) {
                     levels[k] = step;
                 }
@@ -86,6 +102,9 @@ pub(super) fn apply(kind: &[u8], h: &[u8], levels: &mut [u8]) {
         // Keep the crossing and both accessible curb cuts on one plane.
         ((770, -540), (770, -513), 10, 68),
         ((651, -421), (620, -394), 10, 72),
+        // The carriageways agree north and south of Chandler. Carry
+        // that grade through the crossing and both bike lanes.
+        ((-659, 926), (-616, 926), 20, 60),
         // Match the four metres of clearance below the Brooks skywalk.
         ((-762, 651), (-762, 676), 6, 60),
         // The drive off Gilman loses a metre midway through its turn.
@@ -107,6 +126,44 @@ pub(super) fn apply(kind: &[u8], h: &[u8], levels: &mut [u8]) {
                     levels[k] = 2 * height;
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lane_surfaces_and_crossings_share_the_same_tread() {
+        let mut kind = vec![0; crate::N];
+        let mut h = vec![0; crate::N];
+        let mut out = vec![0; crate::N];
+        // Survey samples on either side of each rounding threshold.
+        let samples = [
+            (195, -412, ROAD, 71, 143),  // Gilman
+            (1128, -353, ROAD, 73, 145), // East Main
+            (677, 321, ROAD, 61, 123),   // Wilson
+            (257, 76, ROAD, 61, 124),    // Mifflin landing
+            (-1091, 736, ROAD, 61, 122), // approach under the St James awning
+            (-1090, 729, ROAD, 61, 123),
+            (-1090, 736, ROAD, 62, 123),
+            (-1087, 730, CROSSING, 62, 124),
+            (-681, 1051, DRIVE, 60, 122), // Vilas alley
+            (-671, 1040, ROAD, 61, 121),
+            (-671, 1051, ROAD, 60, 121),
+            (-644, 927, ROAD, 59, 120), // Park and Chandler
+            (-649, 925, CROSSING, 59, 120),
+            (-640, 927, 0, 59, 0),    // fixed surface
+            (-641, 927, ROAD, 62, 0), // outside the one-block tolerance
+        ];
+        for (x, z, surface, y, _) in samples {
+            kind[ix(x, z)] = surface;
+            h[ix(x, z)] = y;
+        }
+        apply(&kind, &h, &mut out);
+        for (x, z, _, _, expected) in samples {
+            assert_eq!(out[ix(x, z)], expected, "at ({x}, {z})");
         }
     }
 }

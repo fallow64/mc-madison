@@ -24,7 +24,7 @@ Join `madison.fallow.dev` in Minecraft Java 26.1–26.4.1. Version 26.3 is recom
 
 ## Installation
 
-Extract the world ZIP or [build the world from source](#build-from-source). Move the entire `Minecraft Madison/` folder into `saves/` so the path is `saves/Minecraft Madison/level.dat`.
+[Build the world from source](#build-from-source) or extract a locally built world ZIP. Move the entire `Minecraft Madison/` folder into `saves/` so the path is `saves/Minecraft Madison/level.dat`.
 
 Open **Minecraft Madison** in Singleplayer with Java Edition 26.3. Keep the bundled data pack enabled. Select slot 9 and right-click to open **Madison Teleports**.
 

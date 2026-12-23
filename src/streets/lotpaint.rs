@@ -1,6 +1,8 @@
 //! Recover rows of stall dividers in surface lots without mapped aisles.
 //! Run after streetlife and medians. Existing 2.9 m rows, cars, accessible
 //! bays, meters and wheel stops retain their shared survey alignment.
+mod islands;
+
 use crate::{World, inside, landscape::ortho};
 use std::collections::HashSet;
 type Cell = (i32, i32);
@@ -409,6 +411,7 @@ pub(crate) fn resurface(w: &mut World, asphalt: Vec<usize>) {
         dividers += mark(w, cells, &[(1., 0.), (0., 1.), (d, d), (-d, d)], false);
     }
     eprintln!("Municipal lots and alleys: {count} exposed cells, {dividers} additional dividers");
+    islands::detail(w);
 }
 
 pub fn detail(w: &mut World) {

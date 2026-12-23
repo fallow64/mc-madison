@@ -16,7 +16,7 @@ fn index((a, y, b): Point) -> usize {
     y as usize * LAYER + (b + MID) as usize * SIDE + (a + MID) as usize
 }
 
-pub(super) struct Tree {
+pub(crate) struct Tree {
     pub radius: i32,
     pub wood: &'static str,
     leaf: &'static str,

@@ -10,7 +10,7 @@ pub(crate) use overview::render as overview;
 pub(crate) mod parks;
 pub(crate) mod parkshore;
 pub(crate) mod regatta;
-mod trees;
+pub(crate) mod trees;
 pub(crate) mod waterfront;
 
 use crate::world::gis;

@@ -12,7 +12,7 @@ fn clear(w: &World, x: i32, y: i32, z: i32) -> bool {
 }
 
 // Only like-parity pairs in this frame are actual block centres.
-fn cell(u: i32, v: i32) -> (i32, i32) {
+pub(super) fn cell(u: i32, v: i32) -> (i32, i32) {
     ((u + v) / 2, (v - u) / 2)
 }
 

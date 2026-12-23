@@ -6,6 +6,7 @@ pub(crate) mod foundations;
 pub(crate) mod frontage;
 pub(crate) mod fuel;
 pub(crate) mod garages;
+pub(crate) mod halls;
 mod massing;
 pub(crate) mod milton;
 pub(crate) mod regent;

@@ -4,6 +4,70 @@ use crate::World;
 pub(crate) fn detail(w: &mut World) {
     launch(w);
     klief(w);
+    courtyard_pool(w);
+}
+
+// The city paving polygon covers the whole deck as "Playground". The
+// OpenStreetMap swimming_pool rectangle inside it runs NE to SW. Its sides
+// follow X + Z and Z - X, so sample both at each block to keep the liner sealed.
+fn courtyard_pool(w: &mut World) {
+    for x in -214..=-184 {
+        for z in 765..=795 {
+            if w.get(x, 60, z) != "terracotta" || w.get(x, 61, z) != "air" {
+                continue;
+            }
+            let (u, v) = (x + z, z - x);
+            let surface = if (575..=584).contains(&u) && (968..=987).contains(&v) {
+                let liner = match (u, v) {
+                    (577 | 583, 969 | 985) => "sea_lantern",
+                    (_, 968..=970) => "white_concrete",
+                    _ => "light_blue_concrete",
+                };
+                w.set(x, 59, z, liner);
+                "water"
+            } else if (574..=585).contains(&u) && (967..=988).contains(&v) {
+                "smooth_quartz"
+            } else {
+                "smooth_sandstone"
+            };
+            w.set(x, 60, z, surface);
+        }
+    }
+    // The short sides have openings to the footpath and the lawn.
+    super::fence(
+        w,
+        &[
+            (-197, 767),
+            (-212, 782),
+            (-202, 792),
+            (-187, 777),
+            (-197, 767),
+        ],
+        1,
+    );
+    // Pairs of low loungers leave a continuous walk beside the coping.
+    for (x, z) in [(-199, 771), (-201, 773), (-205, 777), (-207, 779)] {
+        w.set(x, 61, z, "birch_stairs[facing=west]");
+        w.set(x + 1, 61, z, "birch_slab");
+    }
+    for (x, z) in [(-192, 779), (-196, 783)] {
+        w.set(x, 61, z, "smooth_quartz_stairs[facing=east]");
+        w.set(x - 1, 61, z, "smooth_quartz_slab");
+    }
+    // A small striped sunshade between the two white loungers.
+    for y in 61..=62 {
+        w.set(-194, y, 781, "birch_fence");
+    }
+    for x in -195..=-193 {
+        for z in 780..=782 {
+            let cloth = match (x, z) {
+                (-194, 781) => "prismarine_bricks",
+                (-194, _) | (_, 781) => "smooth_quartz_slab",
+                _ => "prismarine_brick_slab",
+            };
+            w.set(x, 63, z, cloth);
+        }
+    }
 }
 
 // Bernard-Hoover's working apron, separate from the swimming strand.

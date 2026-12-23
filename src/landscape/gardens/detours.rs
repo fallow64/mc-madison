@@ -1,10 +1,48 @@
-//! Small planted spaces at Nolen Shore, the Hub and South Mills.
+//! Small planted spaces beside paths and service lanes.
 use crate::World;
 
 pub(crate) fn detail(w: &mut World) {
     nolen_shore(w);
     hub(w);
     mills(w);
+    dayton(w);
+}
+
+// The paving layer still marks two old parking pads between West Johnson
+// and West Dayton. The 2024 aerial shows open ground here. Retain the
+// diagonal walk, the street terrace and the paved approach to the building.
+fn dayton(w: &mut World) {
+    use crate::landscape::hash;
+    for x in 514..=566 {
+        for z in -410..=-356 {
+            let y = w.ground(x, z);
+            if !(70..=71).contains(&y)
+                || w.get(x, y, z) != "cyan_terracotta"
+                || w.get(x, y + 1, z) != "air"
+            {
+                continue;
+            }
+            let patch = hash(x / 4, z / 4);
+            let seed = hash(x, z);
+            let soil = match patch % 9 {
+                0 if !seed.is_multiple_of(3) => "coarse_dirt",
+                1 | 2 => "moss_block",
+                _ => "grass_block",
+            };
+            w.set(x, y, z, soil);
+            // A loose bank of shrubs on the high edge, with patches of
+            // ferns and wildflowers lower down. Leave both walk edges open.
+            let plant = match (patch % 9, seed % 12) {
+                _ if (929..=931).contains(&(x - z)) && patch % 5 < 2 => "azalea",
+                (1 | 2, 0..=3) => "fern",
+                (3, 0 | 1) => "oxeye_daisy",
+                (4, 0 | 1) => "dandelion",
+                (_, 4 | 5) => "short_grass",
+                _ => continue,
+            };
+            w.set(x, y + 1, z, plant);
+        }
+    }
 }
 
 fn nolen_shore(w: &mut World) {
