@@ -3,6 +3,7 @@ package dev.fallow.madison;
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import java.lang.reflect.Proxy;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.*;
 import org.bukkit.event.entity.EntityShootBowEvent;
@@ -19,6 +20,17 @@ class VisitorRulesTest {
                     case "getGameMode" -> mode;
                     default -> throw new AssertionError(method);
                 }));
+    }
+
+    @Test void onlyRecoverVoidSpawnsInMadison() {
+        var world = stub(World.class, null, null);
+        var arrival = new Arrival(world, new Atlas.Place("Landmarks", "Capitol Square", "",
+                689.5, 79, -273.5, -41, -16));
+        assertTrue(arrival.belowCity(new Location(world, 689.5, -63, -273.5)));
+        assertFalse(arrival.belowCity(new Location(world, -351.5, 64, -255.5)));
+        assertFalse(arrival.belowCity(new Location(stub(World.class, null, null), 0, -63, 0)));
+        assertEquals(79, arrival.landing().getY());
+        assertEquals(-41, arrival.landing().getYaw());
     }
 
     @Test void onlyAdventureVisitorsAreRestricted() {

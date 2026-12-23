@@ -136,6 +136,7 @@ clear @s minecraft:written_book[custom_data~{madison_teleports:1b}]
         "nav/restore",
         r#"clear @s minecraft:filled_map[custom_data~{PublicBukkitValues:{"madison:atlas":1b}}]
 clear @s minecraft:written_book[custom_data~{PublicBukkitValues:{"madison:teleports":1b}}]
+clear @s minecraft:compass[custom_data~{PublicBukkitValues:{"madison:teleports":1b}}]
 scoreboard players reset @s madison.nav
 scoreboard players reset @s madison.book
 scoreboard players reset @s madison.tp

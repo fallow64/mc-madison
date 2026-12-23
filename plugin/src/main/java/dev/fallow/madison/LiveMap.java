@@ -10,9 +10,12 @@ final class LiveMap extends MapRenderer {
         int step = Atlas.FIRST_STEP;
         int time = TimeOfDay.BLUE_HOUR.ticks;
         int lastUse = -10;
+        int lastGuide = -10;
         Atlas.Frame last;
         boolean traveling;
         GoMenu menu;
+        BedrockGuide guide;
+        final VisitorFlight flight = new VisitorFlight();
     }
 
     private final Map<UUID, Session> sessions = new HashMap<>();

@@ -56,13 +56,15 @@ public final class Madison extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(new DisplayShelves(world), this);
         Bukkit.getPluginManager().registerEvents(new VisitorRules(world), this);
+        atlas.places.stream().filter(place -> place.name().equals("Capitol Square")).findFirst()
+                .ifPresent(place -> Bukkit.getPluginManager().registerEvents(new Arrival(world, place), this));
         heartbeat();
         world.getPlayers().forEach(this::enter);
         Bukkit.getScheduler().runTaskTimer(this, () -> world.getPlayers().forEach(this::caption), 5, 5);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             heartbeat();
             for (Player p : world.getPlayers()) {
-                if (p.getGameMode() == GameMode.ADVENTURE && !p.isDead()) kit.refill(p.getInventory());
+                if (!p.isDead()) equipVisitor(p);
             }
         }, 1, 10);
         getLogger().info("Loaded " + atlas.places.size() + " places on atlas #" + view.getId());
@@ -92,10 +94,16 @@ public final class Madison extends JavaPlugin implements Listener {
     }
 
     private void give(Player p) {
+        boolean bedrock = renderer.session(p).guide != null;
         PlayerInventory inv = p.getInventory();
         for (int slot = 0; slot < inv.getSize(); slot++) {
             ItemStack stack = inv.getItem(slot);
             if (!isAtlas(stack)) continue;
+            if (bedrock && slot != 0 && inv.getItem(0) == null) {
+                inv.setItem(slot, null);
+                slot = 0;
+                inv.setItem(slot, stack);
+            }
             if (!stack.getPersistentDataContainer().has(atlasKey)) {
                 stack.editPersistentDataContainer(data -> data.set(atlasKey, PersistentDataType.BYTE, (byte)1));
                 inv.setItem(slot, stack);
@@ -107,39 +115,57 @@ public final class Madison extends JavaPlugin implements Listener {
             meta.setMapView(view);
             meta.getPersistentDataContainer().set(atlasKey, PersistentDataType.BYTE, (byte)1);
             meta.itemName(text("Madison Atlas", GOLD));
-            meta.lore(List.of(text("Right click · Zoom", AQUA)));
+            meta.lore(List.of(text(bedrock ? "Zoom with Madison Guide" : "Right click · Zoom", AQUA)));
         });
-        if (inv.getItemInOffHand().isEmpty()) inv.setItemInOffHand(map);
+        if (bedrock && inv.getItem(0) == null) inv.setItem(0, map);
+        else if (!bedrock && inv.getItemInOffHand().isEmpty()) inv.setItemInOffHand(map);
         else if (!inv.addItem(map).isEmpty()) p.sendMessage("Free a slot and use /atlas map.");
     }
 
     private void enter(Player p) {
         if (!p.isOnline() || p.getWorld() != world) return;
         // A respawn reuses this visit's setting. A new visit starts at blue hour.
-        p.setPlayerTime(renderer.session(p).time, false);
+        var session = renderer.session(p);
+        if (Bukkit.getPluginManager().isPluginEnabled("floodgate") && BedrockGuide.supports(p)) {
+            session.guide = new BedrockGuide(this, p, atlas.places);
+        }
+        p.setPlayerTime(session.time, false);
         if (!p.getScoreboardTags().contains("madison.paper")) {
             var nav = Bukkit.getScoreboardManager().getMainScoreboard().getObjective("madison.nav");
             if (nav != null && nav.getScore(p.getName()).isScoreSet()) {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "minecraft:execute as @a[name="
-                        + p.getName() + "] run function madison:nav/paper");
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "minecraft:execute as "
+                        + p.getUniqueId() + " run function madison:nav/paper");
             }
             p.addScoreboardTag("madison.paper");
         }
         give(p);
-        kit.giveBook(p.getInventory());
+        kit.giveGuide(p.getInventory(), session.guide != null);
+        equipVisitor(p);
+    }
+
+    private void equipVisitor(Player p) {
+        var session = renderer.session(p);
+        session.flight.update(p);
         if (p.getGameMode() == GameMode.ADVENTURE) kit.refill(p.getInventory());
     }
 
     private void leave(Player p) {
-        renderer.remove(p);
+        var session = renderer.remove(p);
+        if (session != null) session.flight.release(p);
         p.resetPlayerTime();
     }
 
     @EventHandler public void join(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         enter(p);
-        if (p.getWorld() == world) p.sendMessage(text("""
-                Welcome to Madison!
+        if (p.getWorld() != world) return;
+        if (renderer.session(p).guide != null) {
+            p.sendMessage(text("Welcome to Madison! Double-tap Jump to fly or land. Hold the atlas to see your location. "
+                    + "Select the compass or use /atlas to open Madison Guide.", WHITE));
+            return;
+        }
+        p.sendMessage(text("""
+                Welcome to Madison! Double-tap Jump to fly or land.
 
                 Right-click the map to change zoom.
                 Open the book to travel or change your time of day.
@@ -161,31 +187,66 @@ public final class Madison extends JavaPlugin implements Listener {
     private void caption(Player p) {
         var inv = p.getInventory();
         if (!isAtlas(inv.getItemInOffHand()) && !isAtlas(inv.getItemInMainHand())) return;
+        p.sendActionBar(text(locationName(p), WHITE));
+    }
+
+    String locationName(Player p) {
         Location loc = p.getLocation();
-        String name = atlas.caption(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
-        p.sendActionBar(text(name, WHITE));
+        return atlas.caption(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
     }
 
     private void zoom(Player p) {
-        var s = renderer.session(p);
-        s.step = Atlas.nextStep(s.step);
+        setZoom(p, Atlas.nextStep(renderer.session(p).step));
+    }
+
+    void setZoom(Player p, int step) {
+        renderer.session(p).step = step;
         p.sendMap(view);
+    }
+
+    boolean active(Player p, BedrockGuide guide) {
+        return p.isOnline() && !p.isDead() && p.getWorld() == world && renderer.session(p).guide == guide;
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void select(PlayerItemHeldEvent e) {
+        Player p = e.getPlayer();
+        if (p.getWorld() != world || !kit.isCompass(p.getInventory().getItem(e.getNewSlot()))) return;
+        var guide = renderer.session(p).guide;
+        int previous = e.getPreviousSlot();
+        if (guide != null) Bukkit.getScheduler().runTask(this, () -> {
+            if (!active(p, guide) || !kit.isCompass(p.getInventory().getItemInMainHand())) return;
+            // A second tap on the selected hotbar slot sends no held-item event.
+            p.getInventory().setHeldItemSlot(previous);
+            use(p, true);
+        });
     }
 
     @EventHandler public void interact(PlayerInteractEvent e) {
         Player p = e.getPlayer();
-        if (p.getWorld() != world || !e.getAction().isRightClick() || !isAtlas(e.getItem())) return;
-        if (e.getClickedBlock() != null) return;
+        if (p.getWorld() != world || !e.getAction().isRightClick() || e.getClickedBlock() != null) return;
+        boolean compass = kit.isCompass(e.getItem()) && renderer.session(p).guide != null;
+        if (!compass && !isAtlas(e.getItem())) return;
         e.setCancelled(true);
+        use(p, compass);
+    }
+
+    private void use(Player p, boolean compass) {
         // A held use key repeats, and a single interaction can reach both hands.
         var s = renderer.session(p);
         int tick = p.getTicksLived();
-        if (tick >= s.lastUse && tick - s.lastUse < 7) return;
-        s.lastUse = tick;
-        zoom(p);
+        int last = compass ? s.lastGuide : s.lastUse;
+        if (tick >= last && tick - last < 7) return;
+        if (compass) {
+            s.lastGuide = tick;
+            s.guide.home();
+        } else {
+            s.lastUse = tick;
+            zoom(p);
+        }
     }
 
-    private void travel(Player p, Atlas.Place place) {
+    void travel(Player p, Atlas.Place place) {
         var s = renderer.session(p);
         if (s.traveling) return;
         s.traveling = true;
@@ -235,12 +296,23 @@ public final class Madison extends JavaPlugin implements Listener {
             return;
         }
         String query = String.join(" ", args).strip();
+        find(p, query);
+    }
+
+    void find(Player p, String query) {
+        var session = renderer.session(p);
+        if (query.isEmpty() && session.guide != null) {
+            session.guide.search();
+            return;
+        }
         if (query.isEmpty()) {
             p.sendMessage(text("Try /go capitol, /go camp randall or /go 711 State St", YELLOW));
             return;
         }
         var result = search.find(query);
-        if (result.matches().isEmpty()) {
+        if (session.guide != null && (result.fuzzy() || result.matches().size() != 1)) {
+            session.guide.results(result, 0);
+        } else if (result.matches().isEmpty()) {
             p.sendMessage(text("No Madison destination found. Try a street address or part of a name.", YELLOW));
         } else if (!result.fuzzy() && result.matches().size() == 1) {
             travel(p, result.matches().getFirst());
@@ -250,7 +322,7 @@ public final class Madison extends JavaPlugin implements Listener {
         }
     }
 
-    private void report(Player p, String message) {
+    void report(Player p, String message) {
         if (message.isBlank()) {
             p.sendMessage(text("Usage: /report <message>", YELLOW));
             return;
@@ -283,6 +355,12 @@ public final class Madison extends JavaPlugin implements Listener {
                 .toList();
     }
 
+    void setTime(Player p, int ticks) {
+        renderer.session(p).time = ticks;
+        p.setPlayerTime(ticks, false);
+        p.sendMessage(text("Your time is now " + TimeOfDay.describe(ticks) + ".", AQUA));
+    }
+
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p) || p.getWorld() != world) {
             sender.sendMessage("Use this in Madison.");
@@ -299,15 +377,17 @@ public final class Madison extends JavaPlugin implements Listener {
         if (cmd.getName().equals("playertime")) {
             Integer ticks = args.length == 1 ? TimeOfDay.parse(args[0]) : null;
             if (ticks == null) return false;
-            renderer.session(p).time = ticks;
-            p.setPlayerTime(ticks, false);
-            p.sendMessage(text("Your time is now " + TimeOfDay.describe(ticks) + ".", AQUA));
+            setTime(p, ticks);
             return true;
         }
+        var guide = renderer.session(p).guide;
         switch (args.length == 0 ? "" : args[0]) {
-            case "" -> kit.openBook(p);
+            case "" -> {
+                if (guide != null) guide.home();
+                else kit.openBook(p);
+            }
             case "map" -> give(p);
-            case "book" -> kit.giveBook(p.getInventory());
+            case "book" -> kit.giveGuide(p.getInventory(), guide != null);
             case "go" -> {
                 if (args.length != 2) return false;
                 int id;

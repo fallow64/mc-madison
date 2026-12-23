@@ -21,6 +21,7 @@ import static net.kyori.adventure.text.format.TextDecoration.BOLD;
 final class TravelKit {
     private final NamespacedKey bookKey;
     private final ItemStack book;
+    private final ItemStack compass = new ItemStack(Material.COMPASS);
     private final ItemStack wings = new ItemStack(Material.ELYTRA);
     private final ItemStack rockets = new ItemStack(Material.FIREWORK_ROCKET, 64);
 
@@ -34,6 +35,11 @@ final class TravelKit {
             meta.lore(List.of(text("Right click · Teleport to " + places.size() + " places", YELLOW)));
             meta.getPersistentDataContainer().set(bookKey, PersistentDataType.BYTE, (byte)1);
             meta.pages(pages(places));
+        });
+        compass.editMeta(meta -> {
+            meta.itemName(text("Madison Guide", AQUA));
+            meta.lore(List.of(text("Select to explore Madison", YELLOW)));
+            meta.getPersistentDataContainer().set(bookKey, PersistentDataType.BYTE, (byte)1);
         });
         wings.editMeta(meta -> meta.setUnbreakable(true));
         rockets.editMeta(FireworkMeta.class, meta -> meta.setPower(1));
@@ -78,20 +84,25 @@ final class TravelKit {
         p.openBook(book);
     }
 
-    void giveBook(PlayerInventory inv) {
+    boolean isCompass(ItemStack stack) {
+        return stack != null && stack.getType() == Material.COMPASS && stack.getPersistentDataContainer().has(bookKey);
+    }
+
+    void giveGuide(PlayerInventory inv, boolean bedrock) {
+        ItemStack guide = bedrock ? compass : book;
         boolean found = false;
         ItemStack[] contents = inv.getContents();
         for (int slot = 0; slot < contents.length; slot++) {
             ItemStack stack = contents[slot];
-            if (stack != null && stack.getType() == Material.WRITTEN_BOOK
-                    && stack.getPersistentDataContainer().has(bookKey)) {
+            if (isCompass(stack) || (stack != null && stack.getType() == Material.WRITTEN_BOOK
+                    && stack.getPersistentDataContainer().has(bookKey))) {
                 found = true;
-                if (!stack.isSimilar(book)) inv.setItem(slot, book.asQuantity(stack.getAmount()));
+                if (!stack.isSimilar(guide)) inv.setItem(slot, guide.clone());
             }
         }
         if (found) return;
-        if (empty(inv.getItem(8))) inv.setItem(8, book.clone());
-        else if (!inv.addItem(book.clone()).isEmpty()) inv.getHolder().sendMessage("Free a slot and use /atlas book.");
+        if (empty(inv.getItem(8))) inv.setItem(8, guide.clone());
+        else if (!inv.addItem(guide.clone()).isEmpty()) inv.getHolder().sendMessage("Free a slot and use /atlas book.");
     }
 
     private static boolean empty(ItemStack stack) {

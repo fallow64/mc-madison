@@ -1,6 +1,6 @@
 # Minecraft Madison
 
-Madison, Wisconsin, recreated at 1:1 scale in Minecraft Java 26.3. Walk from Camp Randall through the UW campus, follow the shore of Lake Mendota to the Terrace, then take State Street up to the Capitol.
+Madison, Wisconsin, recreated at 1:1 scale in Minecraft 26.3. Walk from Camp Randall through the UW campus, follow the shore of Lake Mendota to the Terrace, then take State Street up to the Capitol.
 
 Each block represents one metre. The map covers a one-mile radius around Bassett and West Johnson, with a westward extension for Camp Randall and the Field House.
 
@@ -8,7 +8,8 @@ Each block represents one metre. The map covers a one-mile radius around Bassett
 
 ## Play
 
-Join `madison.fallow.dev` in Minecraft Java 26.1–26.4.1. Version 26.3 is recommended.
+- **Java:** `madison.fallow.dev` (26.x)
+- **Bedrock:** `madison.fallow.dev`, port `19132`
 
 ## Gallery
 
@@ -27,22 +28,6 @@ Join `madison.fallow.dev` in Minecraft Java 26.1–26.4.1. Version 26.3 is recom
 [Build the world from source](#build-from-source) or extract a locally built world ZIP. Move the entire `Minecraft Madison/` folder into `saves/` so the path is `saves/Minecraft Madison/level.dat`.
 
 Open **Minecraft Madison** in Singleplayer with Java Edition 26.3. Keep the bundled data pack enabled. Select slot 9 and right-click to open **Madison Teleports**.
-
-### Hosting a server
-
-The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas, personal time controls and destination search. Try `/go 711 State St`, `/go Camp Randall` or `/go terrace`. Each visit starts at blue hour. Use the book or `/playertime sunset` to change your view.
-
-Stop the Java 26.3 server. Copy the entire world folder beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
-
-```properties
-level-name=Minecraft Madison
-gamemode=adventure
-force-gamemode=true
-difficulty=peaceful
-online-mode=true
-```
-
-Adventure mode supplies an elytra and refills fireworks. Players can join with a vanilla client. The world defaults to Creative in singleplayer.
 
 ## Build from source
 
