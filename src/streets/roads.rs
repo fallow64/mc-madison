@@ -43,6 +43,17 @@ struct Deck {
 fn stripe_sample(error: f64, pitch: f64) -> bool {
     error >= -pitch / 2. && error < pitch / 2.
 }
+
+// A diagonal edge needs a full projected voxel to join face to face.
+// Keep the paint inside the walk and reserve at least one asphalt sample
+// per major-axis step, even where only four diagonal rows fit.
+fn crossing_edge(side: f64, radius: f64, dx: f64, dz: f64) -> bool {
+    let pitch = dx.abs().max(dz.abs());
+    let width = dx.abs() + dz.abs();
+    let gap = (2. * (radius - width)).max(pitch);
+    side.abs() <= radius && !stripe_sample(side, gap)
+}
+
 // A bar and its gap each span one voxel projected onto the walking
 // direction (1 m on axis, two diagonal rows at 45 degrees). Thinner
 // diagonal bars alias into longitudinal chains of alternating pixels.
@@ -51,7 +62,9 @@ fn crossing_bar(distance: f64, dx: f64, dz: f64) -> bool {
     // Keep grid-aligned samples away from floating-point boundaries.
     (distance + 0.25 * width).rem_euclid(2. * width) < width
 }
-const MATERIAL: [&str; 28] = [
+const BIKE_EDGE: u8 = 28;
+const CROSSING_JOIN: u8 = 29;
+const MATERIAL: [&str; 30] = [
     "air",
     "smooth_stone",
     "stone_bricks",
@@ -80,6 +93,8 @@ const MATERIAL: [&str; 28] = [
     "blue_concrete",
     "purple_concrete",
     "smooth_sandstone",
+    "white_concrete", // bike stripe until the final street finish
+    "white_concrete", // secondary samples on oblique double lines
 ];
 struct Way {
     t: Value,
@@ -142,7 +157,71 @@ fn fill(p: &[P], mut draw: impl FnMut(i32, i32)) {
     }
 }
 
-pub fn pave(w: &mut World) {
+// Keep the paint's purpose until after street furniture, medians, and
+// vehicle placement. Other white blocks include crosswalks and parking bays.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Treatment {
+    Approach,
+    DiagonalStall,
+    BikeEdge,
+    Divider,
+    Center,
+    Sidewalk,
+    Curb,
+}
+
+pub(crate) struct Site {
+    pub(super) x: i16,
+    pub(super) z: i16,
+    pub(super) y: u8,
+    pub(super) treatment: Treatment,
+}
+
+fn paint(c: Cell) -> Option<Treatment> {
+    match (c.rank, c.block) {
+        // On oblique rows the one-block paint reads as a checkerboard.
+        // Keep the aisle bearing and stall spacing, soften only the contrast.
+        (1, 5) if matches!(c.angle, 9..=81 | 99..=171) => Some(Treatment::DiagonalStall),
+        (6, BIKE_EDGE) => Some(Treatment::BikeEdge),
+        (6, 5) | (8, CROSSING_JOIN) => Some(Treatment::Divider),
+        (6, 6) => Some(Treatment::Center),
+        _ => None,
+    }
+}
+
+// Keep a shallow two-block terrace along the actual curb. A mapped walk
+// may replace either row, and municipal parking can widen the carriageway.
+fn sidewalk(w: &World, map: &[Cell], x: i32, z: i32, base: &str) -> Option<Treatment> {
+    let c = map[ix(x, z)];
+    let walk =
+        matches!((c.rank, c.block), (2 | 3, 1) | (4, 4)) || c.rank == 0 && base == "smooth_stone";
+    // A municipal driveway remains flush even where the sidewalk wins.
+    if !walk || base == "andesite" {
+        return None;
+    }
+    let mut roadside = false;
+    for dz in -2i32..=2 {
+        for dx in -2i32..=2 {
+            let (a, b) = (x + dx, z + dz);
+            let n = map[ix(a, b)];
+            // Include unmarked crossings and the landings of curb cuts.
+            if matches!(n.rank, 5 | 7 | 8) || n.rank == 6 && (n.junction || n.route) {
+                return None;
+            }
+            if !roadside && dx.abs() + dz.abs() <= 2 {
+                roadside =
+                    n.rank == 6 || n.rank == 0 && w.get(a, w.ground(a, b), b) == "gray_concrete";
+            }
+        }
+    }
+    roadside.then_some(if c.rank == 4 {
+        Treatment::Curb
+    } else {
+        Treatment::Sidewalk
+    })
+}
+
+pub(crate) fn pave(w: &mut World) -> Vec<Site> {
     let mut map = vec![Cell::default(); (W * W) as usize];
     let mut ways = Vec::new();
     let mut signals = Vec::new();
@@ -403,6 +482,7 @@ pub fn pave(w: &mut World) {
                             && on_line(along - (along / 2.9).round() * 2.9)
                         {
                             c.block = 5;
+                            c.angle = angle;
                         }
                         continue;
                     }
@@ -412,20 +492,7 @@ pub fn pave(w: &mut World) {
                             // surveyed municipal pavement.
                             continue;
                         }
-                        if off < r + 0.75 {
-                            (4, 4)
-                        } else if mall {
-                            (
-                                2,
-                                if off < r + 2. || off > r + 4.2 || along.rem_euclid(9.) < 1. {
-                                    10
-                                } else {
-                                    1
-                                },
-                            )
-                        } else {
-                            (2, 1)
-                        }
+                        if off < r + 0.75 { (4, 4) } else { (2, 1) }
                     } else if rail {
                         let track = interior && (on_line(side - 0.94) || on_line(side + 0.94));
                         (
@@ -442,13 +509,7 @@ pub fn pave(w: &mut World) {
                         )
                     } else if road {
                         let mut stripe = if mall {
-                            if off > r - 0.85 {
-                                10
-                            } else if along % 6. < 0.85 {
-                                4
-                            } else {
-                                12
-                            }
+                            if interior && off > r - 0.85 { 10 } else { 12 }
                         } else {
                             3
                         };
@@ -460,7 +521,7 @@ pub fn pave(w: &mut World) {
                             if left > 0. && on_line(across)
                                 || right > 0. && on_line(side + r - right)
                             {
-                                stripe = 5;
+                                stripe = BIKE_EDGE;
                             } else if across < 0. || side < -r + right {
                                 stripe = 13;
                             } else if lane_width > 1.8
@@ -470,7 +531,7 @@ pub fn pave(w: &mut World) {
                             {
                                 if !one && divider == opposing {
                                     stripe = 6;
-                                } else if along % 9. < 3. {
+                                } else if along % 10. < 2. {
                                     stripe = 5;
                                 }
                             }
@@ -489,6 +550,10 @@ pub fn pave(w: &mut World) {
                         let edges =
                             on_line(side - r + pitch * 0.55) || on_line(side + r - pitch * 0.55);
                         let bars = crossing_bar(start + projected, dx, dz);
+                        let join = markings == "lines"
+                            && matches!(angle, 9..=81 | 99..=171)
+                            && r >= 1.5 * pitch
+                            && crossing_edge(side, r, dx, dz);
                         let white = match markings {
                             "lines" => edges,
                             "dots" | "dashes" => edges && bars,
@@ -500,6 +565,10 @@ pub fn pave(w: &mut World) {
                             8,
                             if white {
                                 5
+                            } else if join {
+                                // A white infill makes a small crossing look solid.
+                                // Fade the inside corners after traffic is placed.
+                                CROSSING_JOIN
                             } else if markings == "surface" {
                                 10
                             } else if c.block == 13 || cycle {
@@ -586,15 +655,36 @@ pub fn pave(w: &mut World) {
             start += d;
         }
     }
-    profile::crown(w, &map);
+    let levels = profile::crown(w, &map);
+    let mut sites = Vec::new();
     for z in 1 - R..R {
         for x in 1 - R..R {
             let c = map[ix(x, z)];
-            if c.rank == 0 {
+            let y = w.ground(x, z);
+            if y == 0 {
                 continue;
             }
-            let y = w.ground(x, z);
-            if w.get(x, y, z) != "water" {
+            let base = w.get(x, y, z);
+            if base != "water" {
+                if levels[ix(x, z)] % 2 == 1 {
+                    sites.push(Site {
+                        x: x as i16,
+                        z: z as i16,
+                        y: y as u8,
+                        treatment: Treatment::Approach,
+                    });
+                }
+                if let Some(treatment) = paint(c).or_else(|| sidewalk(w, &map, x, z, base)) {
+                    sites.push(Site {
+                        x: x as i16,
+                        z: z as i16,
+                        y: y as u8,
+                        treatment,
+                    });
+                }
+                if c.rank == 0 {
+                    continue;
+                }
                 w.set(x, y, z, MATERIAL[c.block as usize]);
                 if c.block == 19 {
                     let mut directions = [
@@ -806,6 +896,7 @@ pub fn pave(w: &mut World) {
         ways.len(),
         used.len()
     );
+    sites
 }
 
 // With right-hand traffic the post is on the driver's right. On one-way
@@ -831,6 +922,46 @@ fn dir(dx: i32, dz: i32) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn street_paint_excludes_crosswalks_and_straight_stalls() {
+        let site = |rank, block| {
+            paint(Cell {
+                rank,
+                block,
+                ..Cell::default()
+            })
+        };
+        assert_eq!(site(6, BIKE_EDGE), Some(Treatment::BikeEdge));
+        assert_eq!(site(8, CROSSING_JOIN), Some(Treatment::Divider));
+        assert_eq!(site(6, 5), Some(Treatment::Divider));
+        assert_eq!(site(6, 6), Some(Treatment::Center));
+        for rank in [1, 8] {
+            assert_eq!(site(rank, 5), None);
+            assert_eq!(site(rank, 6), None);
+        }
+    }
+
+    #[test]
+    fn only_oblique_stall_paint_is_weathered() {
+        let site = |rank, angle| {
+            paint(Cell {
+                rank,
+                angle,
+                block: 5,
+                ..Cell::default()
+            })
+        };
+        for angle in [9, 12, 25, 45, 81, 99, 135, 155, 171] {
+            assert_eq!(site(1, angle), Some(Treatment::DiagonalStall));
+            assert_eq!(site(5, angle), None);
+            assert_eq!(site(6, angle), Some(Treatment::Divider));
+            assert_eq!(site(8, angle), None);
+        }
+        for angle in [0, 8, 82, 90, 98, 172, 179] {
+            assert_eq!(site(1, angle), None);
+        }
+    }
+
     #[test]
     fn signals_face_approaching_traffic() {
         for (dx, dz) in [(0, 1), (0, -1), (1, 0), (-1, 0)] {
@@ -860,6 +991,36 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn oblique_crossing_edges_fit_the_walk_and_leave_a_gap() {
+        for degrees in 9..=81 {
+            let angle = (degrees as f64).to_radians();
+            let (dx, dz) = (angle.cos(), angle.sin());
+            let pitch = dx.max(dz);
+            for phase in 0..32 {
+                let mut rows = [0; 3];
+                for i in -4..=4 {
+                    let side = (i as f64 + phase as f64 / 32.) * pitch;
+                    let edge = crossing_edge(side, 1.6, dx, dz);
+                    if side.abs() > 1.6 {
+                        assert!(!edge);
+                    } else if !edge {
+                        rows[1] += 1;
+                    } else if side < 0. {
+                        rows[0] += 1;
+                    } else {
+                        rows[2] += 1;
+                    }
+                }
+                assert!(rows.iter().all(|&n| n > 0));
+                if degrees == 45 {
+                    assert_eq!(rows[1], 1);
+                    assert!(rows[0] + rows[2] >= 3);
+                }
+            }
+        }
+    }
+
     #[test]
     fn crossing_bars_span_the_route_with_equal_gaps() {
         let d = std::f64::consts::FRAC_1_SQRT_2;

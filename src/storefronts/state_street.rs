@@ -1,6 +1,10 @@
 // The local east-west axis runs along State, drifting south by about
 // a block every twenty metres. Frontages below are measured on ways.jsonl.
 // They deliberately exclude corner returns and cross streets.
+mod glazing;
+mod masonry;
+mod sidewalk;
+mod upper;
 use crate::World;
 const BLACK: &str = "polished_blackstone";
 const LAMP: &str = "ochre_froglight";
@@ -363,7 +367,7 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
     let mid = (l + r) / 2;
     let face = if d > 0 { "south" } else { "north" };
     let tone = format!("{color}_concrete");
-    let cloth = format!("{color}_carpet");
+
     let wood = if name == "The Soap" {
         "mangrove"
     } else if matches!(name, "Colectivo" | "Fair Trade" | "Anthology") {
@@ -408,6 +412,7 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
     if front.len() < 3 {
         return;
     }
+    masonry::dress(w, d, &front, name);
     let awning = matches!(style, Stripe | Cafe | Hood | Books | Flowers)
         && !matches!(name, "Fair Trade" | "Colectivo");
     let blade = matches!(style, Blade | Pub);
@@ -440,22 +445,24 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
             w.set(x, y, z - d, "smooth_stone");
             w.set(x, y + 3, z, LAMP);
         } else {
+            // Keep solid jambs beside both door leaves and at steps in
+            // the facade. Recess the intervening panes over their plinth.
+            let clear = matches!(
+                name,
+                "Colectivo" | "Fair Trade" | "The Soap" | "Anthology" | "Chocolate"
+            );
+            let recessed = [x - 1, x + 1]
+                .into_iter()
+                .all(|u| u != entry && !(double && u == entry + 1) && front.contains(&(u, y, z)));
+            let glazing = match (clear, recessed) {
+                _ if pier => frame,
+                (true, true) => "glass_pane[east=true,west=true]",
+                (false, true) => "light_gray_stained_glass_pane[east=true,west=true]",
+                (true, false) => "glass",
+                (false, false) => GLASS,
+            };
             for h in 1..=2 {
-                w.set(
-                    x,
-                    y + h,
-                    z,
-                    if pier {
-                        frame
-                    } else if matches!(
-                        name,
-                        "Colectivo" | "Fair Trade" | "The Soap" | "Anthology" | "Chocolate"
-                    ) {
-                        "glass"
-                    } else {
-                        GLASS
-                    },
-                )
+                w.set(x, y + h, z, glazing);
             }
             w.set(
                 x,
@@ -477,6 +484,7 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
                     _ if name == "Anthology" => "chiseled_bookshelf[facing=south]",
                     Blade if name == "Pink Heifer" => BLACK,
                     Books => "bookshelf",
+                    Pub if d < 0 => "barrel[facing=north]",
                     Pub => "barrel[facing=south]",
                     Cafe | Stripe => "birch_slab[type=top]",
                     Flowers => "moss_block",
@@ -508,17 +516,8 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
                     if (x - entry).abs() == 2 {
                         w.set(x, y + 2, z - d, "lantern[hanging=true]");
                     }
-                } else if style == Flowers || (x - entry).abs() % 3 == 1 {
-                    let item = match style {
-                        _ if name == "Parthenon" => "potted_fern",
-                        Cafe | Stripe => "cake",
-                        Flowers => ["potted_poppy", "potted_azalea_bush", "potted_white_tulip"]
-                            [x.rem_euclid(3) as usize],
-                        Pub | Books => "lantern",
-                        _ => "potted_fern",
-                    };
-                    w.set(x, y + 2, z - d, item);
                 }
+                glazing::window(w, (x, y, z), d, name, style, x - entry);
             }
         }
         fit_out(
@@ -532,18 +531,26 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
         // Keep transoms clear and drop the valance half a step below the fascia.
         if awning {
             let stripe = (style == Stripe || name == "Michelangelos") && (x - l) % 2 == 1;
-            w.set(
-                x,
-                y + 4,
-                out,
-                if stripe {
-                    "white_wool"
-                } else if name == "Parthenon" && (x - entry).abs() == 1 {
-                    "light_blue_wool"
-                } else {
-                    &tone
-                },
-            );
+            // The carpet rests on the sign's top slab. A stair behind
+            // the canvas supports the overhang at each masonry pier.
+            let cloth = if stripe {
+                "white"
+            } else if name == "Parthenon" && (x - entry).abs() == 1 {
+                "light_blue"
+            } else {
+                color
+            };
+            w.set(x, y + 4, out, &format!("{cloth}_wool"));
+            w.set(x, y + 4, out + d, &format!("{cloth}_carpet"));
+            if pier {
+                let back = if d > 0 { "north" } else { "south" };
+                w.set(
+                    x,
+                    y + 3,
+                    out,
+                    &format!("polished_blackstone_stairs[facing={back},half=top]"),
+                );
+            }
             w.set(
                 x,
                 y + 3,
@@ -561,12 +568,6 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
                         _ => "polished_blackstone_slab[type=top]",
                     }
                 },
-            );
-            w.set(
-                x,
-                y + 4,
-                out + d,
-                if stripe { "white_carpet" } else { &cloth },
             );
         } else {
             let fascia = match name {
@@ -625,6 +626,7 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
     // Badger Herald's Soap Opera storefront, Anthology's card window,
     // Michelangelo's own patio photo and the Madison Commons scoop cases.
     // Fit the type to a single uninterrupted plane, even on stepped shells.
+    let title = format!("{name} {sub}");
     let caption = match name {
         "Fair Trade" => "FAIR TRADE COFFEE HOUSE",
         "Colectivo" => "COLECTIVO",
@@ -634,7 +636,8 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
         "Chocolate" => "Chocolate Shoppe Ice Cream",
         "Parthenon" => "PARTHENON GYROS",
         "Ian's Pizza" => "Ian's PIZZA ON STATE",
-        _ => "",
+        "Chen's" | "J&P" | "Walgreens" => "",
+        _ => title.trim(),
     };
     let run = front
         .chunk_by(|a, b| a.0 + 1 == b.0 && a.1 == b.1 && a.2 == b.2)
@@ -643,17 +646,19 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
     if !caption.is_empty() && run.len() >= 3 {
         let (start, y, z) = run[0];
         let width = run.len() as f64;
-        let light = matches!(name, "The Soap" | "Fair Trade");
+        let light = matches!(name, "The Soap" | "Fair Trade")
+            || (!awning && matches!(color, "yellow" | "pink" | "light_blue"));
         if awning {
             for &(x, _, _) in run {
                 w.set(
                     x,
                     y + 3,
                     z + 2 * d,
-                    if name == "Parthenon" {
-                        "dark_prismarine_slab[type=top]"
-                    } else {
-                        "polished_blackstone_slab[type=top]"
+                    match color {
+                        "blue" | "green" | "cyan" => "dark_prismarine_slab[type=top]",
+                        "red" | "magenta" => "mangrove_slab[type=top]",
+                        "brown" | "orange" => "dark_oak_slab[type=top]",
+                        _ => "polished_blackstone_slab[type=top]",
                     },
                 );
             }
@@ -668,7 +673,7 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
                 ],
                 [if d > 0 { 0. } else { 180. }, 0.],
                 [
-                    scale.min((width as f32 - 0.3) / (0.15 * line.len() as f32)),
+                    scale.min((width as f32 - 0.3) / (0.17 * line.len() as f32)),
                     scale,
                 ],
                 line,
@@ -681,6 +686,9 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
             paint("COFFEE HOUSE", 3.06, 1.55);
         } else if awning {
             paint(caption, 3.54, 1.65);
+        } else if width < 8. && !sub.is_empty() && caption == title {
+            paint(name, 3.45, 2.);
+            paint(sub, 3.04, 1.5);
         } else {
             paint(caption, 3.1, 2.85);
         }
@@ -693,10 +701,8 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
         };
         let mut sign_z = z0 + 2 * d;
         if awning {
-            // Carry the canopy stripe down through the lip as a mounting
-            // block. The lettering clears the valance even across the street.
-            let stripe = w.get(sign_x, y0 + 4, z0 + d).to_owned();
-            w.set(sign_x, y0 + 3, sign_z, &stripe);
+            // Give the wall sign a full-height mounting block.
+            w.set(sign_x, y0 + 3, sign_z, &tone);
             sign_z += d;
         } else if name == "Walgreens" {
             // The recessed door sits two blocks behind the red storefront.
@@ -760,7 +766,8 @@ fn shop(w: &mut World, d: i32, (l, r, name, sub, color, style): Tenant) {
             }
         }
     }
-    if style == Cafe || name == "STATE STREET" || name == "Hawk's" {
+    sidewalk::display(w, &front, entry, d, name);
+    if (style == Cafe && name != "Colectivo") || name == "STATE STREET" || name == "Hawk's" {
         for delta in [-3, 3] {
             if (l..=r).contains(&(entry + delta)) {
                 cafe_table(w, entry + delta, z0 + 4 * d, color);
@@ -863,6 +870,7 @@ fn orpheum(w: &mut World) {
             let block = match (a, h) {
                 (5, 1 | 10) => "chiseled_sandstone",
                 (5 | 2, _) => "cut_sandstone",
+                (0, 1..=2) => AIR,
                 (0..=1, 1..=3) => "black_stained_glass",
                 (4, 1..=2) => BLACK,
                 (3, 6..=8) => "gray_stained_glass",
@@ -1204,6 +1212,7 @@ pub fn detail(w: &mut World) {
             shop(w, d, tenant)
         }
     }
+    upper::detail(w);
     brats(w);
     orpheum(w);
     overture(w);

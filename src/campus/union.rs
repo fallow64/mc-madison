@@ -1,7 +1,9 @@
 //! Lake Mendota side of Memorial Union. Coordinates trace the OSM outlines
 //! and seating polygons. The kiosks, stage and boats depict summer use.
 use crate::World;
+mod evening;
 mod langdon;
+mod terrace;
 
 fn column(w: &mut World, x: i32, z: i32, lo: i32, hi: i32, block: &str) {
     for y in lo..=hi {
@@ -81,12 +83,12 @@ fn hoofers(w: &mut World) {
 }
 
 // Two serving windows beneath striped valances and a low copper hip roof.
-fn kiosk(w: &mut World, x: i32, z: i32, y: i32, brats: bool) {
-    let (rx, rz) = if brats { (3, 4) } else { (4, 2) };
+fn bbq(w: &mut World, x: i32, z: i32, y: i32) {
+    let (rx, rz) = (4, 2);
     for i in -5i32..=5 {
         for j in -5i32..=5 {
             let (a, b) = (x + i, z + j);
-            if brats || j.abs() <= 3 {
+            if j.abs() <= 3 {
                 column(w, a, b, w.ground(a, b) + 1, 77, "air")
             }
             let edge = (rx - i.abs()).min(rz - j.abs());
@@ -134,8 +136,6 @@ fn kiosk(w: &mut World, x: i32, z: i32, y: i32, brats: bool) {
                     b,
                     if (i + j) % 2 == 0 {
                         "white_wool"
-                    } else if brats {
-                        "red_wool"
                     } else {
                         "orange_wool"
                     },
@@ -148,16 +148,20 @@ fn kiosk(w: &mut World, x: i32, z: i32, y: i32, brats: bool) {
     }
     w.set(x, y + 1, z - rz + 1, "barrel[facing=south]");
     w.set(x, y + 2, z + rz, "cake");
+    for side in [-1, 1] {
+        w.set(
+            x + side * (rx - 1),
+            y + 3,
+            z + rz + 1,
+            "lantern[hanging=true]",
+        );
+    }
     w.sign(
         x,
         y + 4,
         z + rz + 2,
         "south",
-        if brats {
-            ["", "BRAT STAND", "Ice Cream", ""]
-        } else {
-            ["", "BBQ STAND", "Smokehouse", ""]
-        },
+        ["", "BBQ STAND", "Smokehouse", ""],
         "dark_oak",
         "white",
     );
@@ -222,14 +226,7 @@ fn stage(w: &mut World) {
         "dark_oak",
         "white",
     );
-    w.set(-501, 63, -480, "note_block");
-    w.set(-502, 63, -480, "note_block");
-    w.set(-500, 63, -480, "dark_oak_fence");
-    w.set(-500, 64, -480, "light_weighted_pressure_plate");
-    for x in [-503, -499] {
-        w.set(x, 63, -477, "iron_bars");
-        w.set(x, 64, -477, "lightning_rod[facing=up]");
-    }
+    evening::backline(w);
     for x in -503..=-499 {
         // The approach is already level with the deck at y=62.
         w.set(x, 62, -474, "polished_andesite");
@@ -358,6 +355,7 @@ fn table(w: &mut World, x: i32, z: i32, n: usize, upper: bool) {
     m.put("gray_concrete", [0., 0.38, 0.], [0.12, 0.76, 0.12]);
     m.put("gray_concrete", [0., 0.04, 0.], [0.48, 0.08, 0.48]);
     m.put(color, [0., 0.79, 0.], [0.92, 0.08, 0.92]);
+    evening::refreshments(&mut m, n, featured);
     for (k, (dx, dz)) in [(0, -1), (1, 0), (0, 1), (-1, 0)].into_iter().enumerate() {
         if k == n % 7 && !(featured && dz != 0) {
             continue;
@@ -399,48 +397,6 @@ fn table(w: &mut World, x: i32, z: i32, n: usize, upper: bool) {
                 ["#75451B", "#FFE7AC", "#FFF4C6"][mix],
                 false,
             );
-        }
-    }
-}
-
-// A horizontal chain runs through the middle of its voxel. Full post caps
-// meet its ends, and bottom slabs catch the links and support the hooks.
-fn lights(w: &mut World, x: i32, z: i32) {
-    const LINE: i32 = 69;
-    for i in 0..=32 {
-        let a = x + i;
-        match i % 16 {
-            0 => {
-                column(w, a, z, w.ground(a, z) + 1, LINE - 1, "dark_oak_fence");
-                w.set(a, LINE, z, "dark_oak_log");
-                w.set(a, LINE + 1, z, "lantern");
-                let base = ["yellow", "orange", "cyan"][(i / 16) as usize];
-                w.banner(
-                    a,
-                    LINE,
-                    z - 1,
-                    "north",
-                    base,
-                    &[
-                        ("cross", "white"),
-                        ("straight_cross", "white"),
-                        ("circle", base),
-                        ("border", base),
-                    ],
-                );
-            }
-            offset @ (4 | 8 | 12) => {
-                w.set(a, LINE, z, "polished_blackstone_slab[type=bottom]");
-                // Drop only the centre pendant to keep a low, scalloped rhythm.
-                let drop = if offset == 8 {
-                    w.set(a, LINE - 1, z, "iron_chain[axis=y]");
-                    2
-                } else {
-                    1
-                };
-                w.set(a, LINE - drop, z, "lantern[hanging=true]");
-            }
-            _ => w.set(a, LINE, z, "iron_chain[axis=x]"),
         }
     }
 }
@@ -519,7 +475,11 @@ fn seating(w: &mut World) {
         for col in 0i32..16 {
             let x = -536 + 5 * col + row % 2;
             let z = -473 + row * 5;
-            if (x < -517 && z < -463)
+            // Keep the stair landings and the path behind the stand clear.
+            if (z == -458 && (-520..=-475).contains(&x) && !matches!(x, -505 | -490))
+                || (z == -448 && x == -510)
+                || (z == -463 && matches!(x, -521 | -526))
+                || (x < -517 && z < -463)
                 || (x >= -502 && z >= -443)
                 || (x > -473 && z < -468)
                 || (x + 501i32).abs() < 2
@@ -531,8 +491,8 @@ fn seating(w: &mut World) {
             table(w, x, z, (row * 13 + col * 5 + col * row) as usize, false);
         }
     }
-    lights(w, -517, -461);
-    lights(w, -517, -451);
+    evening::lights(w, -461);
+    evening::lights(w, -451);
     picnic_row(w);
 }
 
@@ -597,7 +557,8 @@ fn borders(w: &mut World) {
             }
             w.set(x, y, z, "grass_block");
             let plant = match (x - start) % 8 {
-                0 | 1 => "fern",
+                0 => "firefly_bush",
+                1 => "fern",
                 2 | 3 => "oxeye_daisy",
                 4 => "azalea",
                 5 | 6 => "poppy",
@@ -727,8 +688,9 @@ fn steps(w: &mut World) {
 
 pub fn detail(w: &mut World) {
     hoofers(w);
-    kiosk(w, -523, -468, 63, true);
-    kiosk(w, -466, -475, 61, false);
+    terrace::brats(w);
+    terrace::levels(w);
+    bbq(w, -466, -475, 61);
     stage(w);
     arcade(w);
     loggia(w);

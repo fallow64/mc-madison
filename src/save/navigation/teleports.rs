@@ -1,5 +1,5 @@
-//! A vanilla written book with the signed book icon. Only numeric /trigger values
-//! leave the client. All destinations are resolved by the world's data pack.
+//! Destinations use /trigger. The clock uses ordinary player commands,
+//! preserving server permissions.
 use serde_json::{Value, json};
 use std::{fmt::Write, fs, path::Path};
 
@@ -38,8 +38,34 @@ fn destinations() -> Vec<Stop> {
         .collect()
 }
 
+pub(crate) fn arrivals() -> impl Iterator<Item = [i32; 3]> {
+    destinations().into_iter().map(|s| s.feet)
+}
+
 fn link(text: &str, page: usize) -> Value {
     json!({"text":text,"color":TEAL,"click_event":{"action":"change_page","page":page}})
+}
+
+// Use direct commands here. A trigger that ran them as the data pack would
+// let any visitor change the clock for the whole server.
+fn lighting() -> Value {
+    let mut entries = vec![
+        json!({"text":"Time of day\n","color":INK,"bold":true}),
+        json!({"text":"Singleplayer or\nserver operators\n","color":RED}),
+    ];
+    for (label, ticks, view) in [
+        ("Afternoon", 8600, "Bascom Hill"),
+        ("Sunset", 12000, "Union Terrace"),
+        ("Blue hour", 12900, "State Street"),
+        ("Midnight", 18000, "Capitol Square"),
+    ] {
+        entries.push(json!({"text":format!("\n> {label}\n"),"color":TEAL,
+            "click_event":{"action":"run_command","command":format!("/time set {ticks}")},
+            "hover_event":{"action":"show_text","value":{"text":format!("Try {view}"),"color":"aqua"}}
+        }));
+    }
+    entries.push(link("\n< Contents", 1));
+    json!({"text":"","extra":entries})
 }
 
 fn pages(stops: &[Stop]) -> Vec<Value> {
@@ -70,12 +96,18 @@ fn pages(stops: &[Stop]) -> Vec<Value> {
         entries.push(back);
         pages.push(json!({"text":"","extra":entries}));
     }
+    contents.push(link("\n> Time of day", pages.len() + 1));
+    pages.push(lighting());
     pages[0] = json!({"text":"","extra":contents});
     pages
 }
 
+fn book_content(stops: &[Stop]) -> Value {
+    json!({"title":"Madison Teleports","author":"Madison","resolved":true,"pages":pages(stops)})
+}
+
 fn command(stops: &[Stop]) -> String {
-    let content = json!({"title":"Madison Teleports","author":"Madison","resolved":true,"pages":pages(stops)});
+    let content = book_content(stops);
     format!(
         r#"minecraft:written_book[custom_data={{madison_teleports:1b}},item_name={{text:"Madison Teleports",color:"aqua",italic:false}},lore=[{{keybind:"key.use",color:"yellow",italic:false,extra:[{{text:" · Teleport to 60 places",color:"gray"}}]}}],written_book_content={content}]"#
     )
@@ -102,11 +134,12 @@ pub(super) fn install(dir: &str, w: &crate::World) {
     fs::write(root.join("nav/teleport.mcfunction"), go).unwrap();
 
     // The atlas starts in the offhand. Leave slot one free for its Use action.
-    let mut give = String::from("scoreboard players set @s madison.book 3\n");
+    let mut give = String::from("scoreboard players set @s madison.book 4\n");
+    // Recovery also refreshes a guide that was in storage during an upgrade.
     for slot in ["hotbar.*", "inventory.*", "weapon.offhand"] {
         writeln!(
             give,
-            "execute if items entity @s {slot} {BOOK} run return 0"
+            "execute if items entity @s {slot} {BOOK} run return run function madison:nav/upgrade_book"
         )
         .unwrap();
     }
@@ -114,10 +147,19 @@ pub(super) fn install(dir: &str, w: &crate::World) {
     writeln!(give,"execute unless items entity @s hotbar.8 * run return run item replace entity @s hotbar.8 with {stack}").unwrap();
     writeln!(give, "give @s {stack}").unwrap();
     fs::write(root.join("book.mcfunction"), give).unwrap();
-    // Upgrade v0.0.1 books in place, including copies moved out of slot nine.
+    // Reuse one modifier for all slots when upgrading an older world's book.
+    let modifiers = root.parent().unwrap().join("item_modifier");
+    fs::create_dir_all(&modifiers).unwrap();
+    let modifier = json!({
+        "type":"minecraft:set_components",
+        "components":{
+            "minecraft:item_model":"minecraft:written_book",
+            "minecraft:enchantment_glint_override":true,
+            "minecraft:written_book_content":book_content(&stops),
+        }
+    });
+    fs::write(modifiers.join("book.json"), modifier.to_string()).unwrap();
     let mut upgrade = String::new();
-    // Written books have glint=true by default. Removing the component suppresses it.
-    let modifier = r#"{type:"minecraft:set_components",components:{"minecraft:item_model":"minecraft:written_book","minecraft:enchantment_glint_override":true}}"#;
     for slot in (0..9)
         .map(|i| format!("hotbar.{i}"))
         .chain((0..27).map(|i| format!("inventory.{i}")))
@@ -125,11 +167,11 @@ pub(super) fn install(dir: &str, w: &crate::World) {
     {
         writeln!(
             upgrade,
-            "execute if items entity @s {slot} {BOOK} run item modify entity @s {slot} {modifier}"
+            "execute if items entity @s {slot} {BOOK} run item modify entity @s {slot} madison:book"
         )
         .unwrap();
     }
-    upgrade.push_str("scoreboard players set @s madison.book 3\n");
+    upgrade.push_str("scoreboard players set @s madison.book 4\n");
     fs::write(root.join("nav/upgrade_book.mcfunction"), upgrade).unwrap();
     // Keep the original recovery command available.
     fs::write(root.join("compass.mcfunction"), "function madison:book\n").unwrap();
@@ -171,7 +213,17 @@ mod tests {
         let stops = destinations();
         assert_eq!(stops.len(), 60);
         let book = pages(&stops);
-        assert_eq!(book.len(), 11);
+        assert_eq!(book.len(), 12);
+        let index = book[0]["extra"].as_array().unwrap().last().unwrap();
+        assert_eq!(index["click_event"]["page"], book.len());
+        let times = book.last().unwrap()["extra"].as_array().unwrap();
+        assert_eq!(times.last().unwrap()["click_event"]["page"], 1);
+        for (entry, ticks) in times[2..6].iter().zip([8600, 12000, 12900, 18000]) {
+            assert_eq!(
+                entry["click_event"]["command"],
+                format!("/time set {ticks}")
+            );
+        }
         let mut feet = std::collections::HashSet::new();
         for (i, s) in stops.iter().enumerate() {
             assert!(feet.insert(s.feet));

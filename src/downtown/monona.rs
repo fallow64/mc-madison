@@ -302,7 +302,7 @@ pub fn detail(w: &mut World) {
             }
             promenade(w, x, z, a, v, depth, edge);
             if level == 78 {
-                rooftop(w, x, z, u, v, r);
+                rooftop(w, x, z, u, v);
             }
             // Steps up from the low wing onto the main plaza.
             if (15.0..=42.).contains(&a) && (2.0..6.).contains(&v) {
@@ -482,36 +482,90 @@ fn promenade(w: &mut World, x: i32, z: i32, a: f64, v: f64, depth: f64, edge: bo
     }
 }
 
-fn rooftop(w: &mut World, x: i32, z: i32, u: f64, v: f64, r: f64) {
-    // Raised ivory bowl on a narrower round foot. A ring of jets
-    // leaves the view up Martin Luther King Jr Boulevard open.
-    if r < 5.4 {
-        let jet = matches!((x - 1059).pow(2) + (z - 137).pow(2), 8 | 9);
-        w.set(x, 79, z, if r < 2.4 { IVORY } else { "air" });
-        w.set(
-            x,
-            80,
-            z,
-            if jet {
-                "soul_sand"
-            } else if r < 2. {
-                "sea_lantern"
-            } else {
-                IVORY
-            },
-        );
-        w.set(
-            x,
-            81,
-            z,
-            if r > 4.2 {
-                IVORY
-            } else if jet {
-                "bubble_column[drag=false]"
-            } else {
-                "water"
-            },
-        );
+// The base and the eight jets share the exact centre used by the data pack.
+// The edge of the dish projects half a block below the rim. Recess the
+// lights one course behind it so the wash falls on the foot and paving.
+fn fountain(w: &mut World, x: i32, z: i32, radius2: i32) {
+    let jet = matches!(radius2, 8 | 9);
+    w.set(
+        x,
+        79,
+        z,
+        match radius2 {
+            0..=4 => IVORY,
+            5 => BLUE,
+            _ => "air",
+        },
+    );
+    w.set(
+        x,
+        80,
+        z,
+        match radius2 {
+            8 | 9 => "soul_sand",
+            0..=4 => "sea_lantern",
+            5..=10 => BLUE,
+            11..=17 => "ochre_froglight",
+            _ => "smooth_quartz_slab[type=top]",
+        },
+    );
+    w.set(
+        x,
+        81,
+        z,
+        if radius2 > 17 {
+            IVORY
+        } else if jet {
+            "bubble_column[drag=false]"
+        } else {
+            "water"
+        },
+    );
+}
+
+fn rooftop(w: &mut World, x: i32, z: i32, u: f64, v: f64) {
+    let radius2 = (x - 1059).pow(2) + (z - 137).pow(2);
+    let r = (radius2 as f64).sqrt();
+    let a = u.abs();
+    if radius2 <= 29 {
+        fountain(w, x, z, radius2);
+    } else if r < 8. {
+        // A second, finer paving ring follows the lip of the bowl.
+        if r < 6.4 {
+            w.set(x, 78, z, "terracotta");
+        } else if r < 7.4 {
+            w.set(x, 78, z, "white_terracotta");
+        }
+    }
+    // Four curved seat walls flank the circle. Leave the middle of each
+    // quadrant's approach open to the stairs and the two axial walks.
+    if (9.7..13.6).contains(&r) && (2.5..9.5).contains(&v.abs()) && a > 6. {
+        let seat = r < 10.9;
+        if seat || r > 12.7 || v.abs() < 3.5 || v.abs() > 8.5 || a < 7. {
+            w.set(x, 79, z, if seat { "spruce_slab" } else { CAP });
+        } else {
+            w.set(x, 79, z, "moss_block");
+            w.set(
+                x,
+                80,
+                z,
+                match (x + 3 * z).rem_euclid(7) {
+                    0 | 1 => "flowering_azalea",
+                    2 => "allium",
+                    3 => "white_tulip",
+                    4 => "azalea_leaves[persistent=true]",
+                    _ => "orange_tulip",
+                },
+            );
+        }
+    }
+    // Paired bronze-capped lamps at the ends of the beds. Keep their
+    // shades below the skyline and the centre of the promenade clear.
+    if (a - 9.2).abs() < 0.2 && (v.abs() - 7.8).abs() < 0.2 {
+        w.set(x, 79, z, IVORY);
+        w.set(x, 80, z, "polished_blackstone_wall");
+        w.set(x, 81, z, "ochre_froglight");
+        w.set(x, 82, z, "waxed_exposed_cut_copper_slab");
     }
     // Lake Vista's crescent counter and open rafters wrap the eastern
     // lakeside drum. Leave the outside aisle clear for the lakeside tables.

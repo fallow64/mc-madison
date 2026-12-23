@@ -602,30 +602,25 @@ fn library_mall(w: &mut World) {
                 continue;
             }
             let (x, z) = (-451 + i, -309 + j);
-            column(
-                w,
-                x,
-                z,
-                62,
-                63,
-                if r > 144 || (77..=88).contains(&r) {
-                    STONE
-                } else {
-                    "smooth_stone"
-                },
-            );
+            // Pale radial joints, an outer band and a darker splash apron.
+            let paving = if r > 144 || (77..=88).contains(&r) {
+                STONE
+            } else if r <= 48 {
+                "polished_tuff"
+            } else if i == 0 || j == 0 || i.abs() == j.abs() {
+                "polished_diorite"
+            } else {
+                "smooth_stone"
+            };
+            column(w, x, z, 62, 63, paving);
             column(w, x, z, 64, 67, "air");
             if r <= 20 {
-                w.set(
-                    x,
-                    62,
-                    z,
-                    if r == 16 {
-                        "sea_lantern"
-                    } else {
-                        "prismarine_bricks"
-                    },
-                );
+                let tile = match r {
+                    8 | 16 => "sea_lantern",
+                    0..=5 | 17.. => "dark_prismarine",
+                    _ => "prismarine_bricks",
+                };
+                w.set(x, 62, z, tile);
                 w.set(x, 63, z, "water");
             } else if r <= 34 {
                 w.set(x, 63, z, TRIM);
@@ -636,29 +631,120 @@ fn library_mall(w: &mut World) {
     w.set(-451, 63, -309, "polished_blackstone_wall[waterlogged=true]");
     w.set(-451, 64, -309, "polished_blackstone_slab");
     for (x, z) in [(-463, -315), (-439, -314), (-463, -303), (-439, -303)] {
-        globe(w, x, 63, z)
+        globe(w, x, 63, z);
+        // A short bracket carries a cardinal pennant on the lawn side.
+        let side = if x < -451 { -1. } else { 1. };
+        let mut m = w.model(x, 64, z, 0., 1.);
+        m.put(
+            "polished_blackstone",
+            [side * 0.69, 3.85, 0.],
+            [1.48, 0.08, 0.08],
+        );
+        m.put("red_wool", [side * 0.88, 3., 0.], [0.98, 1.64, 0.055]);
+        m.put("white_wool", [side * 0.88, 2.33, 0.], [0.98, 0.07, 0.06]);
+        for (offset, yaw) in [(0.04, 0.), (-0.04, 180.)] {
+            w.inscription(
+                [
+                    x as f64 + 0.5 + f64::from(side) * 0.88,
+                    66.78,
+                    z as f64 + 0.5 + offset,
+                ],
+                [yaw, 0.],
+                [4., 3.4],
+                "W",
+                "#FFF8EA",
+                false,
+            );
+        }
     }
-    for (x, z, dir) in [
-        (-474, -313, "north"),
-        (-474, -307, "south"),
-        (-434, -311, "north"),
-        (-434, -304, "south"),
+
+    // Keep the two east-west walks open. Set the seats on level footings
+    // just inside the turf, behind the change in grade on the east.
+    for (x, z, back) in [
+        (-471, -313, 1),
+        (-471, -307, -1),
+        (-432, -311, 1),
+        (-432, -304, -1),
     ] {
-        for a in x - 2..=x + 2 {
-            let y = w.ground(a, z);
+        let y = w.ground(x, z);
+        for dx in -2i32..=2 {
+            let a = x + dx;
+            w.set(a, y, z, STONE);
+            let seat = if dx.abs() == 2 {
+                "polished_granite"
+            } else if back == 1 {
+                "spruce_stairs[facing=south]"
+            } else {
+                "spruce_stairs[facing=north]"
+            };
+            w.set(a, y + 1, z, seat);
+            if dx.abs() == 2 {
+                w.set(a, y + 2, z, "lantern");
+            }
+            for depth in 1..=2 {
+                let b = z + depth * back;
+                let g = w.ground(a, b);
+                if w.get(a, g, b) == "grass_block" {
+                    let plant = match (depth, dx) {
+                        (1, 0) => "flowering_azalea_leaves[persistent=true]",
+                        (1, _) => "azalea_leaves[persistent=true]",
+                        (_, -2 | 1) => "oxeye_daisy",
+                        (_, -1 | 0) => "poppy",
+                        _ => "fern",
+                    };
+                    w.set(a, g + 1, b, plant);
+                }
+            }
+        }
+    }
+
+    // The mapped bins at the diagonal approaches sit right in the view
+    // of the fountain. Pair them at the verge, with separate recycling lids.
+    for (x, z) in [(-446, -296), (-443, -297), (-459, -320), (-456, -323)] {
+        if w.get(x, 64, z) == "cauldron" {
+            w.set(x, 64, z, "air");
+        }
+    }
+    for (x, z) in [(-440, -298), (-462, -320)] {
+        for (dx, lid) in [(0, "gray_carpet"), (1, "blue_carpet")] {
+            w.set(x + dx, 63, z, STONE);
+            w.set(x + dx, 64, z, "polished_blackstone");
+            w.set(x + dx, 65, z, lid);
+        }
+    }
+
+    // Study break on the south lawn. The 2024 Dane ortho shows two tree
+    // groups at the far end and a clear view across the grass in between.
+    for x in -450..=-448 {
+        for z in -290..=-289 {
             w.set(
-                a,
-                y + 1,
+                x,
+                64,
                 z,
-                if (a - x).abs() == 2 {
-                    "polished_andesite"
-                } else if dir == "north" {
-                    "spruce_stairs[facing=south]"
+                if x == -449 {
+                    "white_carpet"
                 } else {
-                    "spruce_stairs[facing=north]"
+                    "red_carpet"
                 },
             );
         }
+    }
+    let mut m = w.model(-450, 64, -290, 0.25, 0.65);
+    for (h, cover) in [(0.063, "warped_planks"), (0.157, "mangrove_planks")] {
+        m.put(cover, [0., h + 0.047, 0.], [0.39, 0.094, 0.52]);
+        m.put("birch_planks", [0.015, h + 0.047, 0.], [0.37, 0.06, 0.48]);
+    }
+    m.put("white_terracotta", [0.52, 0.19, 0.25], [0.16, 0.25, 0.16]);
+    m.put("brown_terracotta", [0.52, 0.18, 0.25], [0.17, 0.1, 0.17]);
+    m.put("black_concrete", [0.52, 0.33, 0.25], [0.19, 0.04, 0.19]);
+    for side in [-1., 1.] {
+        m.angled(
+            "smooth_quartz",
+            [side * 0.16 + 1.54, 0.12, 0.55],
+            [0.33, 0.045, 0.45],
+            0.,
+            side * 0.22,
+        );
     }
 }
 

@@ -406,7 +406,7 @@ fn tower(w: &mut World, site: Site, hub: bool) {
                     DECK
                 }
             } else if (top - y) % 3 == 0 {
-                if x.rem_euclid(7) == 2 && z.rem_euclid(6) == 1 {
+                if x.rem_euclid(11) == 2 && z.rem_euclid(10) == 1 {
                     "ochre_froglight"
                 } else {
                     "oak_planks"
@@ -418,6 +418,12 @@ fn tower(w: &mut World, site: Site, hub: bool) {
         }
     }
     balconies(w, &cells, hub, top);
+    crate::buildings::rooms::apartments(
+        w,
+        if hub { 101 } else { 102 },
+        cells.iter().copied(),
+        74..=top - 3,
+    );
     furnish(w, hub, &cells, &site.water, top);
 }
 pub fn detail(w: &mut World) {

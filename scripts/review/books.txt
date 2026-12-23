@@ -1,0 +1,17 @@
+# name X Y Z facing
+the-eighth-key 752 77 -409 south
+on-the-square 788 79 -393 north
+a-bell-and-a-bike 624 78 -130 north
+porch-light 469 75 -476 east
+the-extra-chair 1073 65 -625 south
+sailing-lesson 1009 71 -1028 east
+chalk-marks -894 63 318 east
+weather-report -1120 70 173 north
+one-more-chapter -1088 62 535 north
+the-blue-bicycle -880 62 634 west
+the-missing-cup -905 65 781 east
+hill-country -1284 66 897 south
+the-long-way-home -982 68 1270 south
+night-shift -520 62 712 north
+at-the-crossing -80 65 589 north
+garden-exchange 643 62 494 east

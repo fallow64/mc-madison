@@ -398,6 +398,19 @@ fn hall(w: &mut World, p: &Plan) {
                 w.set(x, y, z, b);
             }
         }
+        // Return the slate down the step between the two halls. The
+        // high ridge can be four metres above its adjoining roof.
+        let low = SIDES
+            .iter()
+            .map(|&(a, b)| ridge(x + a, z + b))
+            .min()
+            .unwrap();
+        if !edge && low < top - 1 {
+            // Overlap the lower ridge by one course at the valley.
+            for y in low..top - 1 {
+                w.set(x, y, z, "deepslate_tiles");
+            }
+        }
         // Close the stepped roof from below, with pale stone bargeboards.
         w.set(
             x,
@@ -405,6 +418,8 @@ fn hall(w: &mut World, p: &Plan) {
             z,
             if edge {
                 "smooth_sandstone"
+            } else if low < top - 1 {
+                "deepslate_tiles"
             } else if x % 5 == 0 && z % 5 == 0 {
                 LAMP
             } else {

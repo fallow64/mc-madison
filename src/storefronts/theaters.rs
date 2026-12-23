@@ -3,6 +3,7 @@
 // Photo references: madisonorpheum.com/plan-your-visit/ and
 // pipedreams.org/profile/madison-overture-hall-klais.
 use crate::World;
+mod foyer;
 
 const LIGHT: &str = "ochre_froglight";
 const GOLD: &str = "gold_block";
@@ -429,6 +430,7 @@ pub fn detail(w: &mut World) {
         balcony: 5,
     }
     .build(w, y);
+    foyer::orpheum(w, y);
     let y = w.ground(385, -205);
     Hall {
         modern: true,

@@ -53,12 +53,16 @@ fn hall(w: &mut World, outline: &[[f64; 2]]) {
             }
         }
     }
+    let mut decks = vec![];
     let height = |x: i32, z: i32| plan[(z - 18) as usize][(x + 1466) as usize];
     for z in 20..112 {
         for x in -1464..=-1301 {
             let h = height(x, z);
             if h == 0 {
                 continue;
+            }
+            if h != 93 {
+                decks.push(((x, z), h));
             }
             let (u, d) = local(x, z);
             let north = height(x, z - 1);
@@ -172,6 +176,7 @@ fn hall(w: &mut World, outline: &[[f64; 2]]) {
             }
         }
     }
+    crate::buildings::roofscape::service(w, &decks, (1, 0), 4);
 }
 
 fn entry(w: &mut World) {

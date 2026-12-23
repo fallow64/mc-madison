@@ -6,6 +6,7 @@ use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom},
     path::Path,
+    process::ExitCode,
 };
 
 type Pos = [i32; 3];
@@ -22,14 +23,33 @@ struct Report {
 }
 impl Report {
     fn hit(&mut self, key: &'static str, p: Pos, detail: impl std::fmt::Display) {
+        self.issue(key, format_args!("{p:?} {detail}"));
+    }
+    fn issue(&mut self, key: &'static str, detail: impl std::fmt::Display) {
         let (count, examples) = self.issues.entry(key).or_default();
         *count += 1;
         if examples.len() < self.limit {
-            examples.push(format!("{p:?} {detail}"))
+            examples.push(detail.to_string())
         }
     }
     fn count(&mut self, k: &'static str) {
         *self.counts.entry(k).or_default() += 1
+    }
+    fn finish(self) -> ExitCode {
+        println!(
+            "Scanned {:?}. Only nonzero findings shown. Block positions are [X, Y, Z].",
+            self.counts
+        );
+        if self.issues.is_empty() {
+            return ExitCode::SUCCESS;
+        }
+        for (key, (count, examples)) in self.issues {
+            println!("{key}: {count}");
+            for e in examples {
+                println!("  {e}")
+            }
+        }
+        ExitCode::FAILURE
     }
 }
 struct State {
@@ -45,6 +65,7 @@ impl State {
         let kind = match name.as_str() {
             "air" | "water" | "light" | "lava" => "empty",
             s if s.ends_with("_sign") => "sign",
+            s if s.ends_with("_shelf") => "shelf",
             s if s.ends_with("_banner") => "banner",
             s if s.ends_with("_door") => "door",
             "lantern" | "soul_lantern" => "lantern",
@@ -157,7 +178,38 @@ impl<'a> Nbt<'a> {
             self.tag(8, "id");
             let id = self.text().strip_prefix("minecraft:").unwrap();
             let mut lines = Vec::new();
-            if id == "banner" {
+            if id == "shelf" {
+                self.tag(1, "align_items_to_bottom");
+                assert_eq!(self.byte(), 1);
+                assert_eq!(self.list("Items", 10), 3);
+                for slot in 0..3 {
+                    self.tag(1, "Slot");
+                    assert_eq!(self.byte(), slot);
+                    self.tag(8, "id");
+                    let item = self.text().strip_prefix("minecraft:").unwrap();
+                    assert!(!item.is_empty() && item != "air");
+                    self.tag(3, "count");
+                    assert_eq!(self.int(), 1);
+                    if item == "written_book" && self.0[0] != 0 {
+                        self.tag(10, "components");
+                        self.tag(10, "minecraft:written_book_content");
+                        self.tag(8, "title");
+                        assert!(!self.string().is_empty());
+                        self.tag(8, "author");
+                        assert_eq!(self.text(), "Madison");
+                        self.tag(1, "resolved");
+                        assert_eq!(self.byte(), 1);
+                        assert_eq!(self.list("pages", 8), 2);
+                        for _ in 0..2 {
+                            assert!(!self.string().is_empty());
+                        }
+                        self.end();
+                        self.end();
+                        r.count("written_book");
+                    }
+                    self.end();
+                }
+            } else if id == "banner" {
                 for _ in 0..self.list("patterns", 10) {
                     for k in ["pattern", "color"] {
                         self.tag(8, k);
@@ -268,9 +320,12 @@ fn audit(rows: &[Row; 3], cz: i32, states: &[State], r: &mut Report) {
             let label = || c.entities.get(&pos).map_or("", |(_, text)| text.as_str());
             r.count(s.kind);
             let support = match s.kind {
-                "sign" | "banner" => {
+                "sign" | "banner" | "shelf" => {
                     if !c.entities.contains_key(&pos) {
                         r.hit("review missing entity", pos, &s.name)
+                    }
+                    if s.kind == "shelf" {
+                        continue;
                     }
                     if s.name.contains("_wall_") {
                         let back = match s.prop("facing") {
@@ -417,7 +472,44 @@ fn audit(rows: &[Row; 3], cz: i32, states: &[State], r: &mut Report) {
         }
     }
 }
-fn main() {
+// Independently check the export against the two disks in world::inside.
+// A chunk or region intersects a disk if its closest block to the center
+// lies inside it. Include the western extension and even one-block slivers.
+fn intersects(x: i32, z: i32, side: i32) -> bool {
+    let distance = |cx: i32, cz: i32| {
+        (cx - cx.clamp(x, x + side - 1)).pow(2) + (cz - cz.clamp(z, z + side - 1)).pow(2)
+    };
+    distance(0, 0) <= 2_589_988 || distance(-1380, 230) <= 460 * 460
+}
+
+fn expected_regions() -> BTreeMap<String, (i32, i32)> {
+    let mut regions = BTreeMap::new();
+    for rz in -4..=3 {
+        for rx in -4..=3 {
+            if intersects(rx * 512, rz * 512, 512) {
+                regions.insert(format!("r.{rx}.{rz}.mca"), (rx, rz));
+            }
+        }
+    }
+    regions
+}
+
+fn chunk_sector(x: i32, z: i32, location: u32, report: &mut Report) -> Option<u32> {
+    let pos = [x * 16, 0, z * 16];
+    let sector = location >> 8;
+    match (intersects(pos[0], pos[2], 16), location) {
+        (false, 0) => {}
+        (false, _) => report.hit("unexpected chunk", pos, format_args!("chunk {x} {z}")),
+        (true, 0) => report.hit("missing chunk", pos, format_args!("chunk {x} {z}")),
+        (true, _) if sector < 2 || location & 255 == 0 => {
+            report.hit("invalid chunk location", pos, format_args!("chunk {x} {z}"))
+        }
+        (true, _) => return Some(sector),
+    }
+    None
+}
+
+fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let path = args.next().expect("audit SAVE [examples] [--walks]");
     let mut walks = false;
@@ -435,30 +527,41 @@ fn main() {
     };
     let mut files = Vec::new();
     let mut index = BTreeMap::new();
+    let mut expected = expected_regions();
     for entry in
         fs::read_dir(Path::new(&path).join("dimensions/minecraft/overworld/region")).unwrap()
     {
         let entry = entry.unwrap();
         let name = entry.file_name();
-        let Some(name) = name.to_str() else { continue };
-        let parts: Vec<_> = name.split('.').collect();
-        let ["r", rx, rz, "mca"] = parts[..] else {
+        let name = name.to_string_lossy();
+        if !name.ends_with(".mca") {
+            continue;
+        }
+        let Some((rx, rz)) = expected.remove(name.as_ref()) else {
+            r.issue("unexpected region", name);
             continue;
         };
-        let (rx, rz) = (rx.parse::<i32>().unwrap(), rz.parse::<i32>().unwrap());
         let mut f = File::open(entry.path()).unwrap();
         let mut header = [0; 4096];
         f.read_exact(&mut header).unwrap();
         for (i, b) in header.chunks_exact(4).enumerate() {
-            let offset = u32::from_be_bytes(b.try_into().unwrap()) >> 8;
-            if offset != 0 {
+            let (x, z) = (rx * 32 + i as i32 % 32, rz * 32 + i as i32 / 32);
+            let location = u32::from_be_bytes(b.try_into().unwrap());
+            if let Some(sector) = chunk_sector(x, z, location, &mut r) {
                 index
-                    .entry(rz * 32 + i as i32 / 32)
+                    .entry(z)
                     .or_insert_with(Vec::new)
-                    .push((rx * 32 + i as i32 % 32, files.len(), offset))
+                    .push((x, files.len(), sector))
             }
         }
         files.push(f);
+    }
+    for name in expected.into_keys() {
+        r.issue("missing region", name);
+    }
+    if !r.issues.is_empty() {
+        eprintln!("Invalid region coverage. Skipping block and walk checks.");
+        return r.finish();
     }
     let mut palette = Palette::default();
     palette
@@ -502,14 +605,50 @@ fn main() {
     if let Some(routes) = routes {
         routes.verify(&mut r);
     }
-    println!(
-        "Scanned {:?}. Only nonzero findings shown. Examples are [X, Y, Z].",
-        r.counts
-    );
-    for (key, (count, examples)) in r.issues {
-        println!("{key}: {count}");
-        for e in examples {
-            println!("  {e}")
+    r.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn footprint_includes_partial_regions_and_the_stadium() {
+        let regions = expected_regions();
+        assert_eq!(regions.len(), 45);
+        assert!(regions.contains_key("r.-1.-4.mca"));
+        assert!(regions.contains_key("r.-4.0.mca"));
+        assert!(!regions.contains_key("r.3.3.mca"));
+        let mut chunks = 0;
+        for &(rx, rz) in regions.values() {
+            for i in 0..1024 {
+                let (x, z) = (rx * 32 + i % 32, rz * 32 + i / 32);
+                if intersects(x * 16, z * 16, 16) {
+                    chunks += 1;
+                }
+            }
         }
+        assert_eq!(chunks, 32_804);
+    }
+
+    #[test]
+    fn swapping_a_boundary_chunk_into_the_void_fails_even_without_examples() {
+        let mut report = Report::default();
+        assert_eq!(chunk_sector(-115, 14, 0x201, &mut report), Some(2));
+        assert_eq!(chunk_sector(-116, 14, 0, &mut report), None);
+        assert!(report.issues.is_empty());
+        chunk_sector(-115, 14, 0, &mut report);
+        chunk_sector(-116, 14, 0x201, &mut report);
+        assert_eq!(report.issues["missing chunk"].0, 1);
+        assert_eq!(report.issues["unexpected chunk"].0, 1);
+        assert_eq!(report.finish(), ExitCode::FAILURE);
+    }
+
+    #[test]
+    fn walks_without_spawn_fail_the_audit() {
+        let mut report = Report::default();
+        walks::Walks::new([0, 0, 0, 0]).verify(&mut report);
+        assert_eq!(report.issues["missing arrival pavement"].0, 1);
+        assert_eq!(report.finish(), ExitCode::FAILURE);
     }
 }

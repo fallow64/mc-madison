@@ -2,11 +2,13 @@
 //! those centimetre differences independently can make a metre-high kerb cut
 //! diagonally across the driving lanes. Quantize whole cross-sections instead.
 //! Keep the original lidar observations for the buildings and the atlas.
-use super::{Cell, W};
+use super::{BIKE_EDGE, Cell, W};
 use crate::World;
 
 fn normal(c: Cell) -> Option<usize> {
-    if c.rank != 6 || c.junction || !matches!(c.block, 3 | 5 | 6 | 13) {
+    // Treat State Street's brick edges and concrete centre as one surface.
+    // Only rank 6 belongs to the carriageway.
+    if c.rank != 6 || c.junction || !matches!(c.block, 3..=6 | 10 | 12 | 13 | BIKE_EDGE) {
         return None;
     }
     Some(match c.angle {
@@ -28,7 +30,7 @@ fn grade(row: &[u8]) -> Option<u8> {
     Some(if 2 * upper > row.len() { hi } else { lo })
 }
 
-pub(super) fn crown(w: &mut World, map: &[Cell]) {
+pub(super) fn crown(w: &mut World, map: &[Cell]) -> Vec<u8> {
     let [asphalt, water, soil] = ["gray_concrete", "water", "dirt"].map(|b| w.id(b));
     let stride = W as usize;
     let margin = stride + 1;
@@ -116,6 +118,63 @@ pub(super) fn crown(w: &mut World, map: &[Cell]) {
         moved += 1;
     }
     eprintln!("Aligned {moved} street cells across shallow slopes");
+    approaches(w, map, asphalt, soil, water)
+}
+
+mod datum;
+mod levels;
+
+fn approaches(w: &mut World, map: &[Cell], asphalt: u16, soil: u16, water: u16) -> Vec<u8> {
+    use levels::{CROSSING, DRIVE, ROAD, SHOULDER};
+    let s = W as usize;
+    let mut kind = vec![0u8; map.len()];
+    let mut angle = vec![180; map.len()];
+    let smooth = w.id("smooth_stone");
+    for (i, &c) in map.iter().enumerate() {
+        let y = w.ground[i] as usize;
+        let b = w.blocks[i][y];
+        if y == 0 || b == water {
+            continue;
+        }
+        kind[i] = match c.rank {
+            8 => CROSSING,
+            6 if c.junction => CROSSING,
+            5 | 6 => {
+                angle[i] = c.angle;
+                if c.rank == 6 { ROAD } else { DRIVE }
+            }
+            0 if b == asphalt => ROAD,
+            4 if c.block == 4 => SHOULDER,
+            0 if b == smooth => SHOULDER,
+            2 | 3 if c.block == 1 => SHOULDER,
+            _ => 0,
+        };
+    }
+    for i in s..map.len() - s {
+        if kind[i] == SHOULDER
+            && ![i - 1, i + 1, i - s, i + s]
+                .iter()
+                .any(|&j| matches!(kind[j], ROAD | DRIVE | CROSSING))
+        {
+            kind[i] = 0;
+        }
+    }
+    let levels = levels::fit(s, &w.ground, &kind, &angle, datum::apply);
+    let mut count = 0;
+    for (i, &step) in levels.iter().enumerate() {
+        let old = usize::from(w.ground[i]);
+        let y = usize::from(step / 2);
+        if y == 0 || old == y {
+            continue;
+        }
+        let top = w.blocks[i][old];
+        w.blocks[i][old] = if old < y { soil } else { 0 };
+        w.blocks[i][y] = top;
+        w.ground[i] = y as u8;
+        count += 1;
+    }
+    eprintln!("Regraded {count} road and shoulder cells");
+    levels
 }
 
 #[cfg(test)]
@@ -130,10 +189,40 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(normal(c), Some(1));
+        assert_eq!(
+            normal(Cell {
+                block: BIKE_EDGE,
+                ..c
+            }),
+            Some(1)
+        );
         c.angle = 45;
         assert_eq!(normal(c), Some(W as usize - 1));
         c.junction = true;
         assert_eq!(normal(c), None);
+    }
+    #[test]
+    fn state_street_across_from_anthology() {
+        // Surveyed section at X=337, from the north brick edge to the south.
+        let mall = |block| Cell {
+            rank: 6,
+            block,
+            angle: 2,
+            ..Default::default()
+        };
+        for block in [10, 12] {
+            let c = mall(block);
+            assert_eq!(normal(c), Some(W as usize));
+            assert_eq!(
+                normal(Cell {
+                    junction: true,
+                    ..c
+                }),
+                None
+            );
+            assert_eq!(normal(Cell { rank: 4, ..c }), None);
+        }
+        assert_eq!(grade(&[67, 67, 67, 67, 66, 66, 66]), Some(67));
     }
     #[test]
     fn brooks_stays_level_between_curbs() {

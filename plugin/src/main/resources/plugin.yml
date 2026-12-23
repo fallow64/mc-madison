@@ -6,6 +6,9 @@ commands:
   atlas:
     description: Open the teleport book or recover your atlas
     usage: /atlas [map|book|zoom]
+  playertime:
+    description: Change the time of day for your visit to Madison
+    usage: /playertime <afternoon|sunset|blue_hour|midnight|0-23999>
   report:
     description: Report a map issue at your current location
     usage: /report <message>

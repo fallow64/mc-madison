@@ -1,14 +1,21 @@
 //! General buildings, inferred structure, entrances and roof forms.
+pub(crate) mod approaches;
+pub(crate) mod bassett;
 mod facade;
 pub(crate) mod foundations;
 pub(crate) mod frontage;
+pub(crate) mod fuel;
 pub(crate) mod garages;
 mod massing;
+pub(crate) mod milton;
+pub(crate) mod regent;
+pub(crate) mod regent_row;
 pub(crate) mod roofs;
 pub(crate) mod roofscape;
-mod rooms;
+pub(crate) mod rooms;
 pub(crate) mod stairwells;
 pub(crate) mod survey;
+pub(crate) mod washington_place;
 
 // Sample returns in world coordinates and space windows and columns
 // along the surveyed wall segments, including inner courtyard walls.
@@ -716,6 +723,8 @@ fn build(
     });
     let mut chimney = None;
     let hotel = name.starts_with("hampton inn");
+    let room_lighting =
+        !garage && !ramp && !canopy && !capitol && !museum && !hotel && part.is_empty() && low == 0;
     let mut entrance = (f64::MAX, 0, 0, 0, 0);
     let mut row_entries = Vec::new();
     for &(x, z) in &cells {
@@ -763,7 +772,10 @@ fn build(
         } else {
             dist >= bay * 0.5 - 0.54 * step || corner < 0.82 * step
         };
-        let post = pier && (corner < 0.9 * step || dist >= bay * 0.5 - 0.41 * step);
+        // Only perimeter cells have a wall coordinate. An interior cell
+        // has u = len = 0 and would otherwise pass the corner test,
+        // turning the open space beneath every canopy into solid stone.
+        let post = edge && pier && (corner < 0.9 * step || dist >= bay * 0.5 - 0.41 * step);
         let unit = opening.unwrap_or_else(|| (u / bay).floor() as usize);
         let panel = fenestrated
             && !garage
@@ -1028,7 +1040,7 @@ fn build(
                     panes
                 }
             } else if level == 0 {
-                if (x + seed as i32).rem_euclid(7) == 0 && z.rem_euclid(6) == 0 {
+                if rooms::recessed_light(seed, x, z, story, d, room_lighting) {
                     if residential {
                         "ochre_froglight"
                     } else {
@@ -1176,6 +1188,7 @@ fn build(
             roof,
             residential,
             seed,
+            !historic,
         );
     }
     if let Some((x, y, z)) = chimney {
@@ -1221,15 +1234,7 @@ fn build(
             }
         }
     }
-    let ordinary = !garage
-        && !ramp
-        && !canopy
-        && !capitol
-        && !museum
-        && !hotel
-        && part.is_empty()
-        && low == 0
-        && !frontage::bespoke(x, z, &site.name);
+    let ordinary = room_lighting && !frontage::bespoke(x, z, &site.name);
     if ordinary {
         rooms::detail(
             w,

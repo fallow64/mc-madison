@@ -1,6 +1,7 @@
 //! Fill the bottom half of steps in pedestrian and vehicle routes. Work
 //! from the finished street grid, never on top of a vehicle, platform,
 //! planting bed or doorway. Materials carry across each crossing.
+use super::roads::{Site, Treatment};
 use crate::{N, R, WEST, World, buildings::frontage::face, ix};
 
 const DIRS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
@@ -23,7 +24,9 @@ fn finish_material(block: &str) -> Option<(&'static str, &'static str)> {
         }
         "white_concrete" => ("white_concrete_slab", "white_concrete_stairs"),
         "yellow_concrete" => ("yellow_concrete_slab", "yellow_concrete_stairs"),
-        "green_terracotta" => ("dark_prismarine_slab", "dark_prismarine_stairs"),
+        // The olive bike lane has no terracotta half-block. Green concrete
+        // carries its colour over a rise without the turquoise tile pattern.
+        "green_concrete" | "green_terracotta" => ("green_concrete_slab", "green_concrete_stairs"),
         "packed_mud" => ("mud_brick_slab", "mud_brick_stairs"),
         _ => return None,
     })
@@ -150,6 +153,112 @@ pub fn finish(w: &mut World) {
     eprintln!("Paved grades: {slabs} half steps, {steps} stairs");
 }
 
+// Leave the entire landing clear on either side of a stair and keep
+// threshold blocks at floor level. A lower neighbor may already have a slab
+// which is the only walkable way up to this cell.
+fn level_walk(w: &World, x: i32, y: i32, z: i32) -> bool {
+    (1..=3).all(|dy| w.get(x, y + dy, z) == "air")
+        && DIRS.into_iter().all(|(dx, dz)| {
+            let (a, b) = (x + dx, z + dz);
+            let neighbor = w.get(a, y + 1, b);
+            w.ground(a, b) == y
+                && !neighbor.contains("_stairs")
+                && !neighbor.contains("_door")
+                && !neighbor.contains("_fence_gate")
+                && !neighbor.contains("_wall_sign")
+        })
+}
+
+// The rasterizer marks the bike boundary for the signal and vehicle passes.
+// At walking scale the green lane already provides a distinct edge. Keep
+// the broken lane marks and opposing traffic stripe in weathered colors.
+pub(crate) fn streetscape(w: &mut World, sites: Vec<Site>) {
+    // Keep the arrival squares flush, including space to step off the
+    // teleport point before the first curb. The atlas uses integer Y.
+    let mut landings = std::collections::HashSet::new();
+    for [x, y, z] in crate::save::arrivals() {
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                landings.insert((x + dx, y - 1, z + dz));
+            }
+        }
+    }
+    let (mut paint, mut raised) = (0, 0);
+    for site in sites {
+        let (x, y, z) = (i32::from(site.x), i32::from(site.y), i32::from(site.z));
+        if w.ground(x, z) != y {
+            continue;
+        }
+        let floor = w.get(x, y, z);
+        let (old, new, shape) = match site.treatment {
+            Treatment::Approach => {
+                if !landings.contains(&(x, y, z))
+                    && let Some((slab, _)) = finish_material(floor)
+                    && (1..=3).all(|h| w.get(x, y + h, z) == "air")
+                    && DIRS.iter().all(|&(dx, dz)| {
+                        let a = x + dx;
+                        let b = z + dz;
+                        let m = w.get(a, y + 1, b);
+                        w.ground(a, b) >= y
+                            && !m.contains("_door")
+                            && !m.contains("_wall_sign")
+                            && !m.contains("_stairs")
+                    })
+                {
+                    w.set(x, y + 1, z, slab);
+                }
+                continue;
+            }
+            // Keep white stall lines available for wheel stop and accessible
+            // bay placement. Match finish_material on sloping lot surfaces.
+            Treatment::DiagonalStall => (
+                "white_concrete",
+                "smooth_stone",
+                if w.get(x, y + 1, z).starts_with("white_concrete_stairs[") {
+                    "polished_andesite"
+                } else {
+                    "smooth_stone"
+                },
+            ),
+            Treatment::BikeEdge => ("white_concrete", "gray_concrete", "gray_concrete"),
+            Treatment::Divider => (
+                "white_concrete",
+                "light_gray_concrete",
+                "light_gray_concrete",
+            ),
+            Treatment::Center => (
+                "yellow_concrete",
+                "yellow_terracotta",
+                "smooth_red_sandstone",
+            ),
+            Treatment::Sidewalk | Treatment::Curb => {
+                let slab = match (site.treatment, floor) {
+                    (Treatment::Sidewalk, "smooth_stone") => "smooth_stone_slab",
+                    (Treatment::Curb, "polished_andesite") => "polished_andesite_slab",
+                    _ => continue,
+                };
+                if !landings.contains(&(x, y, z)) && level_walk(w, x, y, z) {
+                    w.set(x, y + 1, z, slab);
+                    raised += 1;
+                }
+                continue;
+            }
+        };
+        if floor != old {
+            continue;
+        }
+        let above = w.get(x, y + 1, z);
+        if let Some(suffix) = above.strip_prefix(old)
+            && (suffix == "_slab" || suffix.starts_with("_stairs[facing="))
+        {
+            w.set(x, y + 1, z, &format!("{shape}{suffix}"));
+        }
+        w.set(x, y, z, new);
+        paint += 1;
+    }
+    eprintln!("Street finish: {paint} paint cells, {raised} sidewalk slabs");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -172,6 +281,10 @@ mod tests {
 
     #[test]
     fn grade_keeps_crossing_and_curb_distinct() {
+        assert_eq!(
+            finish_material("green_terracotta"),
+            finish_material("green_concrete")
+        );
         for block in [
             "gray_concrete",
             "white_concrete",

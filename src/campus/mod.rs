@@ -1,4 +1,5 @@
 //! UW–Madison landmarks and the pedestrian network.
+pub(crate) mod agricultural;
 pub(crate) mod alumni_park;
 pub(crate) mod bascom;
 pub(crate) mod carts;
@@ -6,11 +7,13 @@ mod chadbourne;
 mod college_library;
 mod computer_sciences;
 pub(crate) mod discovery;
+pub(crate) mod east_mall;
 pub(crate) mod engineering;
 mod geology;
 pub(crate) mod grainger;
 pub(crate) mod hilltops;
 mod humanities;
+pub(crate) mod johnson;
 pub(crate) mod morgridge;
 pub(crate) mod music;
 mod physics;
@@ -22,6 +25,7 @@ pub(crate) mod society;
 pub(crate) mod union;
 pub(crate) mod uw_paths;
 mod vilas;
+pub(crate) mod yard;
 
 use crate::World;
 
@@ -48,4 +52,5 @@ pub(crate) fn academic(w: &mut World) {
     sett::detail(w);
     geology::detail(w);
     physics::detail(w);
+    east_mall::detail(w);
 }

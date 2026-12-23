@@ -14,13 +14,18 @@ pub(crate) mod hotels;
 pub(crate) mod langdon;
 pub(crate) mod libraries;
 pub(crate) mod mansion;
+mod mark;
 pub(crate) mod monona;
 mod nolen_shore;
 mod possible_opolis;
+mod quarter_row;
 mod regent;
+pub(crate) mod sites;
 pub(crate) mod spires;
+mod station;
 mod west_main;
 mod west_wash;
+pub(crate) mod works;
 
 use crate::World;
 
@@ -32,6 +37,8 @@ pub(crate) fn skyline(w: &mut World) {
     west_main::detail(w);
     west_wash::detail(w);
     nolen_shore::detail(w);
+    mark::detail(w);
+    quarter_row::detail(w);
     centre::detail(w);
     regent::detail(w);
 }
@@ -47,4 +54,5 @@ pub(crate) fn landmarks(w: &mut World) {
     childrens::detail(w);
     possible_opolis::detail(w);
     art::detail(w);
+    station::detail(w);
 }

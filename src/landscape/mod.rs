@@ -1,6 +1,8 @@
 //! Ground, vegetation, parks, beaches and water.
+pub(crate) mod commons;
 pub(crate) mod gardens;
 pub(crate) mod lakes;
+mod lakeshore;
 pub(crate) mod law_park;
 pub(crate) mod ortho;
 mod overview;
@@ -8,6 +10,7 @@ pub(crate) use overview::render as overview;
 pub(crate) mod parks;
 pub(crate) mod parkshore;
 pub(crate) mod regatta;
+mod trees;
 pub(crate) mod waterfront;
 
 use crate::world::gis;
@@ -111,7 +114,7 @@ fn contour(h: &mut [f32], water: &[u8], n: usize) {
         }
     }
 }
-pub fn terrain(w: &mut World) {
+pub fn terrain(w: &mut World) -> Vec<usize> {
     let mut h = vec![0f32; N];
     for line in include_str!("../../references/tiles.txt").lines() {
         let (id, _) = line.split_once(' ').unwrap();
@@ -232,6 +235,14 @@ pub fn terrain(w: &mut World) {
         w.ground(0, 0),
         w.ground(754, -196)
     );
+    // Later passes may replace these cells with buildings, roads, or
+    // surveyed parking bays. Only resurface the original exposed asphalt.
+    let lot = w.id("gray_terracotta");
+    paving
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &id)| (id == lot).then_some(i))
+        .collect()
 }
 fn hash(x: i32, z: i32) -> u32 {
     let a = (x as u32).wrapping_mul(73856093) ^ (z as u32).wrapping_mul(19349663);
@@ -244,6 +255,11 @@ fn turf(block: &str) -> bool {
 fn plaza(x: i32, z: i32) -> bool {
     ((-37..=-7).contains(&x) && (16..=41).contains(&z))
         || ((-539..=-465).contains(&x) && (-486..=-438).contains(&z))
+        // Keep the two museum doorways readable across the narrow sidewalks.
+        || ((732..=737).contains(&x) && (-428..=-423).contains(&z))
+        || ((756..=760).contains(&x) && (-436..=-431).contains(&z))
+        // Keep the stepped apron below King's projecting awning open.
+        || ((988..=992).contains(&x) && (-195..=-191).contains(&z))
         // The Union's flag balcony opens onto a broad, treeless landing.
         || ((-489..=-473).contains(&x) && (-391..=-385).contains(&z))
 }
@@ -337,217 +353,87 @@ fn grow(w: &mut World, sites: &mut Sites, x: i32, z: i32, height: i32, species: 
     }
     let g = w.ground(x, z);
     let surface = w.get(x, g, z);
-    // Only specifically mapped trees get paved tree pits. Leave a walkable
-    // strip at the side of the pit, never cut into a road or driveway.
-    if !turf(surface)
-        && (species.is_empty()
-            || surface != "smooth_stone"
-            || ![(1, 0), (0, 1)].iter().any(|&(a, b)| {
-                [-1, 1].iter().any(|s| {
-                    let (u, v) = (x + a * s, z + b * s);
-                    // Require enough width to pass the trunk on this side.
-                    (-1..=1).all(|offset| {
-                        let (p, q) = (u + b * offset, v + a * offset);
-                        w.get(p, w.ground(p, q), q) == surface && w.get(p, g + 1, q) == "air"
-                    })
-                })
-            }))
-    {
+    let paved = surface == "smooth_stone";
+    if !turf(surface) && (!paved || species.is_empty()) {
         return false;
     }
     if w.blocks[ix(x, z)][g as usize + 1..].iter().any(|&b| b != 0) || entrance(w, x, z) {
         return false;
     }
-    let seed = hash(x, z);
-    let has = |names: &[&str]| names.iter().any(|s| species.contains(s));
-    let pine = has(&["Pine", "Fir", "Spruce", "Cedar", "needleleaved"]);
-    let small = has(&[
-        "Apple",
-        "apple",
-        "Lilac",
-        "Serviceberry",
-        "Dogwood",
-        "Hawthorn",
-    ]);
-    let vase = has(&["Elm", "Hackberry", "Honeylocust", "Coffeetree"]);
-    let narrow = has(&["Birch", "Ginkgo", "Pear", "Poplar", "Street Keeper"]);
-    let h = height.clamp(5, if small { 10 } else { 27 });
-    let spread = if pine {
-        2
-    } else if narrow {
-        3
-    } else if vase || has(&["Oak", "Maple"]) {
-        4
-    } else {
-        3 + (seed % 2) as i32
-    };
-    let r = ((h * spread + 5) / 10).clamp(2, if pine { 4 } else { 8 });
-    let (wood, leaf) = if pine {
-        ("spruce_wood", "spruce_leaves[persistent=true]")
-    } else if species.contains("Birch") {
-        ("birch_wood", "birch_leaves[persistent=true]")
-    } else if has(&["Honeylocust", "Ginkgo", "Ash"]) || species.is_empty() && seed % 11 == 1 {
-        ("oak_wood", "birch_leaves[persistent=true]")
-    } else if small || has(&["Linden", "Basswood"]) {
-        ("oak_wood", "azalea_leaves[persistent=true]")
-    } else if has(&["Maple", "Elm"]) || seed % 5 == 2 {
-        ("dark_oak_wood", "dark_oak_leaves[persistent=true]")
-    } else {
-        ("oak_wood", "oak_leaves[persistent=true]")
-    };
-
-    // Build in a padded local volume. 1 = foliage, 2 = bark on all faces,
-    // including stair-stepped limbs. No exposed rings on diagonal branches.
-    const SIDE: usize = 25;
-    const LAYER: usize = SIDE * SIDE;
-    const MID: i32 = (SIDE / 2) as i32;
-    let index = |a: i32, y: i32, b: i32| {
-        y as usize * LAYER + (b + MID) as usize * SIDE + (a + MID) as usize
-    };
-    let mut shape = [0u8; LAYER * 29];
-    let fork = if vase { h * 4 / 10 } else { h / 3 }.max(3);
-    let leader = if pine {
-        h - 2
-    } else if h < 7 {
-        h - 1
-    } else {
-        h - (h / 4).max(2)
-    };
-    for y in 1..=leader {
-        shape[index(0, y, 0)] = 2;
+    let directions = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+    // A paved pit needs a two-wide bypass with headroom. Check each
+    // paving stone at its own grade, including the approach and exit.
+    if paved
+        && !directions.iter().any(|&(a, b)| {
+            (1..=2).all(|d| {
+                (-1..=1).all(|offset| {
+                    let (p, q) = (x + a * d + b * offset, z + b * d + a * offset);
+                    let y = w.ground(p, q);
+                    (y - g).abs() <= 1
+                        && w.get(p, y, q) == surface
+                        && (1..=2).all(|h| w.get(p, y + h, q) == "air")
+                })
+            })
+        })
+    {
+        return false;
     }
-    if pine {
-        for y in 3..=h {
-            let span = r as f32 * (h - y) as f32 / (h - 3) as f32
-                + if y % 3 == 0 || h < 7 { 0.45 } else { -0.18 };
-            for a in -r - 1..=r + 1 {
-                for b in -r - 1..=r + 1 {
-                    let tip = (hash(x + a + 31 * y, z + b) % 9) as f32 * 0.09 - 0.31;
-                    if a * a + b * b <= (span + tip).max(0.).powi(2) as i32 {
-                        shape[index(a, y, b)] = shape[index(a, y, b)].max(1);
-                    }
-                }
-            }
-        }
-    } else {
-        // Overlap irregular ellipsoids around the ends of ascending boughs.
-        // The uppermost lobe covers the leader even on young street trees.
-        let limbs = if h < 7 { 0 } else { r + 2 };
-        // Vary the outline without sprinkling loose leaf blocks. Wide
-        // vase-shaped elms carry a second, higher tier at the outer tips.
-        // Broad oaks put more of their mass low on the spreading branches.
-        let full = !small && !narrow && h >= 10;
-        let tilt = if full { (r / 4) as f64 } else { 0. };
-        let lean = (seed >> 8) as f64;
-        for k in 0..=limbs {
-            let variant = hash(x + 23 * k, z - 73 * k);
-            let angle = seed as f64 + 2.39996 * k as f64;
-            let reach = if k == 0 {
-                0.
-            } else {
-                let spread = if vase {
-                    0.53
-                } else if narrow {
-                    0.36
-                } else {
-                    0.45
-                };
-                r as f64 * (spread + 0.045 * (variant % 5) as f64)
-            };
-            let shift = if k == 0 { tilt } else { 0. };
-            let ax = (angle.sin() * reach + shift * lean.sin()).round() as i32;
-            let bz = (angle.cos() * reach + shift * lean.cos()).round() as i32;
-            let ry = if k == 0 { h - leader } else { (h / 5).max(2) };
-            let cy = if k == 0 {
-                leader
-            } else {
-                let lift = ((variant >> 8) as i32) % (h / 3);
-                (fork + ry + lift).min(h - ry - 1).max(fork)
-            };
-            let width = if k == 0 && limbs == 0 {
-                r
-            } else {
-                (r * 3 / 5).max(2) + i32::from(full && r < 8 && variant.is_multiple_of(3))
-            };
-            let width_z = if full && variant % 4 == 1 {
-                (width - 1).max(2)
-            } else {
-                width
-            };
-            for y in (cy - ry).max(3)..=cy + ry {
-                for a in ax - width..=ax + width {
-                    for b in bz - width_z..=bz + width_z {
-                        // Flatten the small crown of newly planted street
-                        // trees so the foliage is carried above the sidewalk.
-                        let dy = if limbs == 0 { 0.52 } else { 1. };
-                        let d = (a - ax).pow(2) as f32 / (width * width) as f32
-                            + (b - bz).pow(2) as f32 / (width_z * width_z) as f32
-                            + dy * (y - cy).pow(2) as f32 / (ry * ry) as f32;
-                        let fringe = (hash(x + a + y * 31, z + b - y * 71) % 41) as f32 * 0.01;
-                        if d <= 0.80 + fringe || (a == ax && b == bz) {
-                            let cell = &mut shape[index(a, y, b)];
-                            *cell = (*cell).max(1);
-                        }
-                    }
-                }
-            }
-            let mut a = 0;
-            let mut b = 0;
-            for y in fork..=cy {
-                let t = (y - fork + 1) as f32 / (cy - fork + 1) as f32;
-                shape[index(a, y, b)] = 2;
-                while a != (ax as f32 * t).round() as i32 {
-                    a += ax.signum();
-                    shape[index(a, y, b)] = 2;
-                }
-                while b != (bz as f32 * t).round() as i32 {
-                    b += bz.signum();
-                    shape[index(a, y, b)] = 2;
-                }
-            }
-        }
+    // Include grassy terraces beside the walk, but let park trees and
+    // garden specimens keep their natural low branches.
+    let street = paved
+        || directions.iter().any(|&(a, b)| {
+            (1..=2).any(|d| {
+                let (p, q) = (x + a * d, z + b * d);
+                w.get(p, w.ground(p, q), q) == "smooth_stone"
+            })
+        });
+    if street
+        && directions
+            .iter()
+            .any(|&(a, b)| (2..=4).all(|h| w.get(x + a, g + h, z + b) != "air"))
+    {
+        return false;
     }
-
-    // Flood only through free, face-connected cells. This removes detached
-    // fringes and stops a canopy at walls, overhangs and neighboring trees.
+    let mut tree = trees::Tree::new(x, z, height, species, street);
+    let r = tree.radius;
     sites.limit(w, x, z);
-    let mut stack = vec![index(0, 1, 0)];
-    let mut connected = Vec::new();
-    let mut leaves = 0;
-    while let Some(i) = stack.pop() {
-        let part = std::mem::take(&mut shape[i]);
-        if part == 0 {
-            continue;
+    let connected = tree.connected(|a, y, b| {
+        let (u, y, v) = (x + a, g + y, z + b);
+        // The Majestic side bill projects over the pavement. Raise the
+        // branch above it and leave the near side of the trunk intact.
+        // Downhill, keep a gap between the two crowns across from the Mark.
+        // Prune before the flood so severed branches never reach the save.
+        if ((x, z) == (1011, -177) && v < z && y <= 85)
+            || ((1131..=1134).contains(&x)
+                && (-190..=-183).contains(&z)
+                && u >= 1135
+                && v >= -188
+                && y < 85 + (u - 1135))
+        {
+            return false;
         }
-        let u = x + (i % SIDE) as i32 - MID;
-        let v = z + (i % LAYER / SIDE) as i32 - MID;
-        let y = g + (i / LAYER) as i32;
         if !inside(u, v) || y >= 192 || w.get(u, y, v) != "air" {
-            continue;
+            return false;
         }
-        if u != x || v != z {
-            // Maintain a one-block shoulder beside each clear route and
-            // keep a strip of daylight immediately outside windows.
-            if y <= sites.limit(w, u, v)
-                || [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        // Leave a shoulder beside routes and daylight outside windows.
+        (a == 0 && b == 0)
+            || y > sites.limit(w, u, v)
+                && [(1, 0), (-1, 0), (0, 1), (0, -1)]
                     .iter()
-                    .any(|&(a, b)| y < sites.limit(w, u + a, v + b))
-            {
-                continue;
-            }
-        }
-        connected.push((u, y, v, part));
-        leaves += usize::from(part == 1);
-        stack.extend([i - 1, i + 1, i - SIDE, i + SIDE, i - LAYER, i + LAYER]);
-    }
+                    .all(|&(dx, dz)| y >= sites.limit(w, u + dx, v + dz))
+    });
+    let leaves = connected
+        .iter()
+        .filter(|(_, _, _, block)| *block != tree.wood)
+        .count();
     if leaves < (r * r * 2) as usize {
         return false;
     }
     if surface == "smooth_stone" {
         sites.paved.push((x, g, z));
     }
-    for (u, y, v, part) in connected {
-        w.set(u, y, v, if part == 2 { wood } else { leaf });
+    for (a, y, b, block) in connected {
+        w.set(x + a, g + y, z + b, block);
     }
     w.set(x, g, z, "rooted_dirt");
     for a in -r..=r {
@@ -560,9 +446,9 @@ fn grow(w: &mut World, sites: &mut Sites, x: i32, z: i32, height: i32, species: 
     true
 }
 
-// Survey/pavement registration is not always exact. Preserve the original
-// search order, extending it to two metres only for a sign conflict. Lidar
-// trees already have alternative peaks in the same canopy.
+// Survey/pavement registration is not always exact. For a pit on broad
+// paving prefer the curb over the middle of the walk. Keep the wider
+// two-metre search for sign conflicts.
 fn mapped_tree(
     w: &mut World,
     sites: &mut Sites,
@@ -572,6 +458,20 @@ fn mapped_tree(
     species: &str,
     street: bool,
 ) -> bool {
+    if street && inside(x, z) && w.get(x, w.ground(x, z), z) == "smooth_stone" {
+        for (a, b) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+            let road = |d| {
+                let (p, q) = (x + a * d, z + b * d);
+                matches!(
+                    w.get(p, w.ground(p, q), q),
+                    "gray_concrete" | "green_terracotta"
+                )
+            };
+            if road(2) && !road(1) && grow(w, sites, x + a, z + b, height, species) {
+                return true;
+            }
+        }
+    }
     let mut blocked = false;
     for (a, b) in [
         (0, 0),
@@ -962,6 +862,7 @@ pub(crate) fn shore_and_gardens(w: &mut World) {
     lakes::detail(w);
     parkshore::detail(w);
     gardens::detail(w);
+    lakeshore::detail(w);
 }
 
 #[cfg(test)]

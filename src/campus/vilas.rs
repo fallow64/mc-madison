@@ -259,6 +259,7 @@ pub fn detail(w: &mut World) {
         }
         w.set(x, 96, -4, "smooth_quartz_slab");
     }
+    east_lobby(w);
     theatre(w);
 }
 
@@ -294,6 +295,144 @@ fn theatre(w: &mut World) {
                 };
                 w.set(x, y, z, b)
             }
+        }
+    }
+}
+
+// Mall entrance in the low wing. Run the canopy around the chamfer,
+// leaving the south side clear for the two flights to the concourse.
+fn east_lobby(w: &mut World) {
+    for z in -52..=-27 {
+        let wall = if z <= -38 { -475 } else { -476 };
+        w.set(wall + 1, 70, z, "polished_deepslate_slab[type=top]");
+        if matches!(z, -49 | -43) {
+            for y in 66..=69 {
+                w.set(wall, y, z, BRICK);
+            }
+            w.set(wall + 1, 69, z, "lantern[hanging=true]");
+        }
+    }
+    for z in -37..=-27 {
+        for x in -475..=-474 {
+            w.set(
+                x,
+                69,
+                z,
+                if x == -475 && matches!(z, -35 | -29) {
+                    LAMP
+                } else {
+                    "polished_deepslate"
+                },
+            );
+        }
+        w.set(-474, 70, z, "smooth_stone_slab");
+    }
+    w.inscription(
+        [-472.97, 69.15, -31.5],
+        [-90., 0.],
+        [2.95, 2.9],
+        "VILAS HALL",
+        "#FFEDCF",
+        false,
+    );
+    for z in -33..=-30 {
+        for y in 66..=68 {
+            w.set(
+                -476,
+                y,
+                z,
+                if z == -33 || z == -30 {
+                    "polished_deepslate"
+                } else if y == 68 {
+                    LAMP
+                } else {
+                    "air"
+                },
+            );
+        }
+    }
+    for (z, hinge) in [(-32, "right"), (-31, "left")] {
+        for (y, half) in [(66, "lower"), (67, "upper")] {
+            w.set(
+                -476,
+                y,
+                z,
+                &format!("dark_oak_door[facing=west,hinge={hinge},half={half},open=true]"),
+            );
+        }
+        for x in -480..=-477 {
+            w.set(x, 66, z, "red_carpet");
+        }
+    }
+    // Period cameras on pedestals in the corner window.
+    for x in [-480, -477] {
+        w.set(x, 66, -28, SILL);
+        w.set(x, 67, -28, "nether_brick_fence");
+        w.set(x, 68, -28, "black_concrete");
+        w.set(
+            x,
+            68,
+            -27,
+            "polished_blackstone_button[face=wall,facing=south]",
+        );
+        w.set(x, 69, -28, "polished_blackstone_slab");
+        w.set(x, 70, -28, LAMP);
+    }
+
+    // Light the bookcases and provide
+    // reading seats opposite the windows, away from the central aisle.
+    for z in [-47, -41, -35] {
+        for a in -1..=1 {
+            w.set(-484, 66, z + a, "stripped_spruce_wood");
+            w.set(-484, 67, z + a, "bookshelf");
+            w.set(-484, 68, z + a, "smooth_stone_slab");
+            w.set(-478, 66, z + a, "spruce_stairs[facing=east]");
+        }
+        w.set(-484, 70, z, LAMP);
+        w.set(-484, 69, z, "lantern[hanging=true]");
+        w.set(-478, 66, z + 2, "polished_andesite");
+        w.set(-478, 67, z + 2, "potted_fern");
+    }
+    for z in -33..=-29 {
+        w.set(-487, 66, z, "stripped_dark_oak_wood");
+        w.set(
+            -487,
+            67,
+            z,
+            if z == -31 { "flower_pot" } else { "red_carpet" },
+        );
+        w.set(-487, 70, z, LAMP);
+    }
+
+    // Give the exposed stair cheek a cap and turn the metre jumps into
+    // paired half steps, all the way to the elevated walk.
+    for z in [-23, -22, -21, -20, -3, -2, -1] {
+        for x in -488..=-486 {
+            w.set(
+                x,
+                65 + (-485 - x),
+                z,
+                "polished_andesite_stairs[facing=west]",
+            );
+        }
+    }
+    for (z, y) in [(-20, 69), (-22, 70), (-24, 71)] {
+        for x in -493..=-490 {
+            w.set(x, y, z, "polished_andesite_stairs[facing=north]");
+        }
+    }
+    for (z, y) in [(-5, 69), (-3, 70), (-1, 71)] {
+        for x in -494..=-491 {
+            w.set(x, y, z, "polished_andesite_stairs[facing=south]");
+        }
+    }
+    for z in -18..=-6 {
+        w.set(-484, 68, z, SILL);
+        if z % 5 == 0 {
+            w.set(-484, 69, z, BRICK);
+            w.set(-484, 70, z, "lantern");
+        } else {
+            w.set(-484, 69, z, "polished_andesite_slab");
         }
     }
 }

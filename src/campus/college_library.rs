@@ -325,4 +325,106 @@ pub fn detail(w: &mut World) {
         }
     }
     entry(w);
+    forecourt(w);
+}
+
+// The exposed court narrows at each bay of the east wing. Follow that
+// return and stop at the apron, keeping the bike racks and drive intact.
+fn forecourt(w: &mut World) {
+    for z in -453..=-423 {
+        let east = match z {
+            -453..=-444 => -621,
+            -443 => -620,
+            -442 => -619,
+            -441..=-440 => -618,
+            _ => -617,
+        };
+        for x in -643..=east {
+            if w.get(x, 69, z) != "smooth_stone" {
+                continue;
+            }
+            let finish = if z == -453 && (-630..=-628).contains(&x) {
+                "polished_andesite"
+            } else if x == -643 || x == east || z == -453 {
+                "polished_tuff"
+            } else if matches!(x, -632 | -626) || matches!(z, -448 | -434 | -423) {
+                "polished_andesite"
+            } else if (-631..=-627).contains(&x) {
+                "polished_diorite"
+            } else if x == -638 || x == -622 || z == -441 {
+                "stone"
+            } else {
+                continue;
+            };
+            w.set(x, 69, z, finish);
+        }
+    }
+    // Carry the mullions out into the court to frame the library stair.
+    // Recess lighting under the canopy so the address reads at night.
+    for x in -634..=-624 {
+        for z in -453..=-450 {
+            w.set(
+                x,
+                73,
+                z,
+                if z == -450 {
+                    "gray_concrete"
+                } else if z == -451 && x % 3 == 0 {
+                    LIGHT
+                } else {
+                    "smooth_quartz_slab[type=top]"
+                },
+            );
+        }
+    }
+    for x in [-633, -625] {
+        for y in 70..=72 {
+            w.set(x, y, -451, "smooth_quartz");
+        }
+        w.set(x, 72, -450, "red_concrete");
+        w.inscription(
+            [x as f64 + 0.5, 72.14, -448.97],
+            [0., 0.],
+            [3., 3.],
+            "W",
+            "#FFF9EB",
+            false,
+        );
+    }
+    w.inscription(
+        [-628.5, 73.15, -448.97],
+        [0., 0.],
+        [3.42, 2.95],
+        "COLLEGE LIBRARY",
+        "#FFF8E5",
+        false,
+    );
+    for x in -642..=-635 {
+        w.set(x, 73, -454, "gray_concrete");
+    }
+    w.inscription(
+        [-638., 73.19, -452.97],
+        [0., 0.],
+        [2.55, 2.55],
+        "Helen C. White Hall",
+        "#FFF8E5",
+        false,
+    );
+    for z in [-445, -438] {
+        for dz in -2..=2 {
+            w.set(
+                -642,
+                70,
+                z + dz,
+                if dz.abs() == 2 {
+                    "polished_andesite"
+                } else {
+                    "spruce_slab"
+                },
+            );
+            if dz.abs() == 2 {
+                w.set(-642, 71, z + dz, "potted_fern");
+            }
+        }
+    }
 }

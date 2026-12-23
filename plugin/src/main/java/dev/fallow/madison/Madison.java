@@ -52,6 +52,7 @@ public final class Madison extends JavaPlugin implements Listener {
         renderer = new LiveMap(atlas);
         view.addRenderer(renderer);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new DisplayShelves(world), this);
         heartbeat();
         world.getPlayers().forEach(this::enter);
         Bukkit.getScheduler().runTaskTimer(this, () -> world.getPlayers().forEach(this::caption), 5, 5);
@@ -110,7 +111,9 @@ public final class Madison extends JavaPlugin implements Listener {
     }
 
     private void enter(Player p) {
-        if (p.getWorld() != world) return;
+        if (!p.isOnline() || p.getWorld() != world) return;
+        // A respawn reuses this visit's setting. A new visit starts at blue hour.
+        p.setPlayerTime(renderer.session(p).time, false);
         if (!p.getScoreboardTags().contains("madison.paper")) {
             var nav = Bukkit.getScoreboardManager().getMainScoreboard().getObjective("madison.nav");
             if (nav != null && nav.getScore(p.getName()).isScoreSet()) {
@@ -126,6 +129,7 @@ public final class Madison extends JavaPlugin implements Listener {
 
     private void leave(Player p) {
         renderer.remove(p);
+        p.resetPlayerTime();
     }
 
     @EventHandler public void join(PlayerJoinEvent e) {
@@ -135,10 +139,14 @@ public final class Madison extends JavaPlugin implements Listener {
                 Welcome to Madison!
 
                 Right-click the map to change zoom.
-                Open the book to find teleports.
+                Open the book to travel or change your time of day.
                 Use /report <message> to flag a map issue.""", WHITE));
     }
-    @EventHandler public void quit(PlayerQuitEvent e) { leave(e.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        if (p.getWorld() == world) leave(p);
+        else renderer.remove(p);
+    }
     @EventHandler public void changeWorld(PlayerChangedWorldEvent e) {
         if (e.getFrom() == world) leave(e.getPlayer());
         enter(e.getPlayer());
@@ -207,8 +215,13 @@ public final class Madison extends JavaPlugin implements Listener {
     }
 
     @Override public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!cmd.getName().equals("atlas") || args.length != 1) return List.of();
-        return List.of("map", "book", "zoom").stream()
+        if (args.length != 1) return List.of();
+        List<String> options = switch (cmd.getName()) {
+            case "atlas" -> List.of("map", "book", "zoom");
+            case "playertime" -> TimeOfDay.NAMES;
+            default -> List.of();
+        };
+        return options.stream()
                 .filter(name -> name.regionMatches(true, 0, args[0], 0, args[0].length()))
                 .toList();
     }
@@ -220,6 +233,14 @@ public final class Madison extends JavaPlugin implements Listener {
         }
         if (cmd.getName().equals("report")) {
             report(p, String.join(" ", args).strip());
+            return true;
+        }
+        if (cmd.getName().equals("playertime")) {
+            Integer ticks = args.length == 1 ? TimeOfDay.parse(args[0]) : null;
+            if (ticks == null) return false;
+            renderer.session(p).time = ticks;
+            p.setPlayerTime(ticks, false);
+            p.sendMessage(text("Your time is now " + TimeOfDay.describe(ticks) + ".", AQUA));
             return true;
         }
         switch (args.length == 0 ? "" : args[0]) {

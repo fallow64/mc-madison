@@ -2,6 +2,9 @@
 //! all neighbouring footprints are known. A corner shop must never consume
 //! the front steps of the house next to it.
 use crate::{World, buildings::survey::Site, inside};
+pub(crate) mod clothesline;
+mod furniture;
+mod yard;
 type P = (i32, i32);
 const AIR: &str = "air";
 const LIGHT: &str = "ochre_froglight";
@@ -129,7 +132,7 @@ fn pavement(b: &str) -> bool {
             | "light_gray_concrete"
     )
 }
-fn private_walk(w: &mut World, p: Door) -> bool {
+fn private_walk(w: &mut World, p: Door) -> Vec<Door> {
     // Search the front yard for the nearest accessible sidewalk, including
     // diagonal walks. Restrict the entire proposal to open ground, then draw.
     let Some(route) = (2i32..=18).find_map(|d| {
@@ -160,7 +163,7 @@ fn private_walk(w: &mut World, p: Door) -> bool {
                         return None;
                     }
                     if lawn(b) {
-                        path.push((x, g, z));
+                        path.push(Door { x, y: g, z, ..p });
                     }
                     last = g;
                 }
@@ -169,12 +172,14 @@ fn private_walk(w: &mut World, p: Door) -> bool {
             Some(path)
         })
     }) else {
-        return false;
+        return Vec::new();
     };
-    for (x, g, z) in &route {
-        w.set(*x, *g, *z, "andesite");
+    // Keep a single pavement marker until all porches and neighbouring
+    // walks have been laid out. Only these newly paved cells get refinished.
+    for cell in &route {
+        cell.set(w, 0, 0, 0, "andesite");
     }
-    !route.is_empty()
+    route
 }
 fn entrance_space(p: Door, w: &World, u: i32, d: i32, roof: i32) -> bool {
     let g = p.ground(w, u, d);
@@ -493,10 +498,8 @@ fn porch(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> bool {
                 "lantern[hanging=true]"
             },
         );
-        if !style.compact && !beside_window(w, p, -1, 1, 1) {
-            p.set(w, -1, 1, 1, &format!("spruce_stairs[facing={}]", p.back()));
-        }
     }
+    furniture::porch(w, e, &style, side, beam_h);
     for u in -opening..=opening {
         if p.ground(w, u, d + 1) == p.y - 1
             && entrance_space(p, w, u, d + 1, 2)
@@ -1197,6 +1200,9 @@ fn balconies(w: &mut World, e: &Entry, front: &[(i32, i32)]) -> usize {
                 }
             }
             p.panel(w, u, v, h, if glass { "birch" } else { "spruce" }, "right");
+            if block.iter().all(|&(_, j)| j == v) {
+                furniture::balcony(w, e, u, v + 2, h);
+            }
             tiers += 1;
         }
         if tiers > 0 {
@@ -1263,6 +1269,7 @@ pub fn bespoke(x: i32, z: i32, name: &str) -> bool {
 
 pub fn detail(w: &mut World, entries: &[Entry]) {
     let (mut houses, mut porches, mut paths, mut shops, mut decks) = (0, 0, 0, 0, 0);
+    let mut yards = Vec::new();
     for e in entries {
         let p = e.door;
         if !(1..=2).all(|h| p.get(w, 0, 0, h).contains("_door[")) || e.top < p.y + 3 {
@@ -1298,9 +1305,11 @@ pub fn detail(w: &mut World, entries: &[Entry]) {
         let mut covered = false;
         if e.house {
             houses += 1;
-            paths += usize::from(private_walk(w, p));
+            let walk = private_walk(w, p);
+            paths += usize::from(!walk.is_empty());
             covered = porch(w, e, &street);
             porches += usize::from(covered);
+            yards.push((e, [street[0], street[street.len() - 1]], covered, walk));
         }
         entrance(w, e, &street, covered);
         if e.house {
@@ -1346,6 +1355,13 @@ pub fn detail(w: &mut World, entries: &[Entry]) {
                 e.site.venue.name
             );
         }
+    }
+    // Let every neighbour lay their path before claiming any spare lawn.
+    for &(e, corners, covered, _) in &yards {
+        yard::detail(w, e, corners, covered);
+    }
+    for (e, _, _, walk) in yards {
+        yard::finish_walk(w, e, walk);
     }
     eprintln!(
         "Doorways {}, houses {houses}, porches {porches}, garden paths {paths}, storefronts {shops}, balconies {decks}",

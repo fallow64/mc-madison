@@ -340,10 +340,10 @@ fn build(w: &mut World, site: Site, ring: &[[f64; 2]]) {
                     facade(site, u, v, along, floor, level == 0)
                 } else if floor >= 2 && y > near[3] && !inner {
                     if level == 0 { DARK } else { GLASS }
+                } else if level == 0 && u.rem_euclid(11) == 0 && v.rem_euclid(10) == 0 {
+                    "ochre_froglight"
                 } else if level == 0 {
                     "birch_planks"
-                } else if level == 1 && u.rem_euclid(8) == 0 && v.rem_euclid(8) == 0 {
-                    "ochre_froglight"
                 } else {
                     AIR
                 }
@@ -351,6 +351,14 @@ fn build(w: &mut World, site: Site, ring: &[[f64; 2]]) {
             w.set(x, y, z, mat);
         }
     });
+    let mut columns: Vec<_> = tops.into_keys().collect();
+    columns.sort_unstable();
+    let seed = match site {
+        Hub => 103,
+        Lux => 104,
+        Domain => 105,
+    };
+    crate::buildings::rooms::apartments(w, seed, columns, 69..=100);
 }
 
 fn pool(w: &mut World, ring: &[[f64; 2]], y: i32) {
@@ -362,6 +370,10 @@ fn pool(w: &mut World, ring: &[[f64; 2]], y: i32) {
 
 pub fn detail(w: &mut World) {
     build(w, Hub, HUB);
+    // Recess two lights in the storefront ceiling behind the Bassett corner glass.
+    for (x, z) in [(1, 53), (5, 49)] {
+        w.set(x, 65, z, "ochre_froglight");
+    }
     build(w, Lux, LUX);
     build(w, Domain, DOMAIN);
     pool(w, LUX_POOL, 103);

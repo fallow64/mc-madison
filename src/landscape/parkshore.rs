@@ -2,6 +2,8 @@
 //! and Dane 2024 orthophoto. Run after lakes, before the final grade pass.
 use crate::World;
 
+mod james_beach;
+
 fn picnic(w: &mut World, x: i32, y: i32, z: i32) {
     for i in -1..=1 {
         w.set(x + i, y, z, "spruce_slab[type=top]");
@@ -258,4 +260,5 @@ pub fn detail(w: &mut World) {
     madison(w);
     brittingham(w);
     beaches(w);
+    james_beach::detail(w);
 }

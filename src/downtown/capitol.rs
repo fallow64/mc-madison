@@ -790,6 +790,95 @@ fn chamber(w: &mut World, base: i32, turn: usize) {
     }
 }
 
+// The northwest walk rises through two small lawns on the way to the
+// portico. Frame the view from the crossing without narrowing the walk.
+pub(crate) fn approach(w: &mut World) {
+    for (x, z) in [(685, -259), (699, -272), (692, -251), (709, -262)] {
+        let g = w.ground(x, z);
+        if w.get(x, g, z) != "grass_block" || !(1..=6).all(|h| w.get(x, g + h, z) == AIR) {
+            continue;
+        }
+        // Cast-iron standards with a stepped foot and milk-glass globe.
+        w.set(x, g + 1, z, "polished_blackstone_wall[up=true]");
+        for h in 2..=4 {
+            w.set(x, g + h, z, "nether_brick_fence");
+        }
+        w.set(x, g + 5, z, "light[level=15]");
+        let mut post = w.model(x, g + 1, z, 0., 1.65);
+        for (height, size) in [
+            (0.12, 0.78),
+            (0.96, 0.59),
+            (3.8, 0.43),
+            (4.03, 0.65),
+            (4.78, 0.53),
+        ] {
+            post.put(DARK, [0., height, 0.], [size, 0.13, size]);
+        }
+        post.put("ochre_froglight", [0., 4.42, 0.], [0.63, 0.67, 0.63]);
+        post.put("waxed_exposed_copper", [0., 4.92, 0.], [0.16, 0.23, 0.16]);
+        // Low red and white flower borders with taller foliage behind.
+        for dx in -3..=3 {
+            for dz in -3..=3 {
+                let (a, b) = (x + dx, z + dz);
+                let r = dx * dx + dz * dz;
+                let y = w.ground(a, b);
+                if r > 10
+                    || w.get(a, y, b) != "grass_block"
+                    || !matches!(w.get(a, y + 1, b), AIR | "short_grass")
+                {
+                    continue;
+                }
+                let plant = match r {
+                    1..=2 => "azalea_leaves[persistent=true]",
+                    4..=5 => "red_tulip",
+                    8 => "flowering_azalea",
+                    _ => "white_tulip",
+                };
+                w.set(a, y + 1, b, plant);
+            }
+        }
+    }
+
+    // Flush brass-edged markers in the paving on either side of the
+    // dark central band. The inset lenses illuminate the half steps.
+    for (x, z) in [
+        (691, -272),
+        (686, -266),
+        (697, -266),
+        (691, -260),
+        (703, -260),
+        (697, -254),
+    ] {
+        let g = w.ground(x, z);
+        if w.get(x, g, z) == "light_gray_concrete" && w.get(x, g + 1, z) == AIR {
+            w.set(x, g, z, "sea_lantern");
+            let mut rim = w.model(x, g + 1, z, 0., 1.);
+            for sign in [-1., 1.] {
+                rim.put(
+                    "light_gray_concrete",
+                    [0.32 * sign, 0., 0.],
+                    [0.36, 0.022, 1.],
+                );
+                rim.put(
+                    "light_gray_concrete",
+                    [0., 0., 0.32 * sign],
+                    [0.28, 0.022, 0.36],
+                );
+                rim.put(
+                    "waxed_exposed_copper",
+                    [0.16 * sign, 0.012, 0.],
+                    [0.04, 0.012, 0.36],
+                );
+                rim.put(
+                    "waxed_exposed_copper",
+                    [0., 0.012, 0.16 * sign],
+                    [0.28, 0.012, 0.04],
+                );
+            }
+        }
+    }
+}
+
 /// Wisconsin Avenue approach, on the walk between the two wings.
 pub(crate) fn arrival(w: &World) -> [i32; 3] {
     let [x, y, z] = [689, 79, -274];
@@ -799,6 +888,60 @@ pub(crate) fn arrival(w: &World) -> [i32; 3] {
         "Obstructed Capitol spawn"
     );
     [x, y, z]
+}
+
+// Light the outer faces, keeping recesses between the pilasters in shadow.
+// These are vanilla light blocks, clear of the stone and the observation deck.
+fn floodlights(w: &mut World, base: i32) {
+    let mut wash = |(x, z), h, block| {
+        if w.get(x, base + h, z) == AIR {
+            w.set(x, base + h, z, block);
+        }
+    };
+    // Follow the sixteen ribs up the elliptical roof. Tighten the spacing
+    // vertically near the crown, where each course steps further inward.
+    for (h, radius, count) in [
+        (38, 20., 24),
+        (44, 20., 24),
+        (54, 18., 16),
+        (60, 17., 16),
+        (66, 14., 16),
+        (70, 11., 16),
+        (73, 7., 8),
+        (77, 5., 8),
+        (82, 3., 4),
+        (86, 1., 4),
+    ] {
+        for i in 0..count {
+            let angle = std::f64::consts::TAU * i as f64 / count as f64;
+            let (sin, cos) = angle.sin_cos();
+            let pos = (
+                754 + (radius * cos).round() as i32,
+                -196 + (radius * sin).round() as i32,
+            );
+            wash(pos, h, "light[level=15]");
+        }
+    }
+    for turn in 0..4 {
+        for side in [-1, 1] {
+            for d in (32..=62).step_by(5) {
+                let offset = if d < 36 {
+                    1
+                } else if d < 58 {
+                    2
+                } else {
+                    3
+                };
+                let foot = xy(turn, d, offset + side * 21);
+                wash(foot, 7, "light[level=14]");
+                wash(foot, 16, "light[level=13]");
+            }
+            for b in [2, 6, 10] {
+                wash(xy(turn, 68, 3 + side * b), 8, "light[level=15]");
+                wash(xy(turn, 69, 3 + side * b), 20, "light[level=14]");
+            }
+        }
+    }
 }
 
 pub fn detail(w: &mut World) {
@@ -817,4 +960,5 @@ pub fn detail(w: &mut World) {
             chamber(w, base, turn);
         }
     }
+    floodlights(w, base);
 }

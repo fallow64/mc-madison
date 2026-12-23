@@ -53,13 +53,8 @@ pub fn detail(w: &mut World) {
         w.set(x, 77, -129, FRAME);
     }
 
-    // Carry the gallery floor out to the stair landing.
-    for x in -978..=-976 {
-        for z in -138..=-134 {
-            w.set(x, 76, z, "smooth_sandstone");
-        }
-    }
-    w.set(-977, 80, -137, LIGHT);
+    vestibule(w);
+    landing(w);
 
     for x in -1001..=-979 {
         for z in -143..=-132 {
@@ -124,6 +119,159 @@ pub fn detail(w: &mut World) {
     sound(w);
     circuits(w);
     mechanics(w);
+}
+
+// A shallow bronze canopy fits between the two projecting stone piers.
+fn vestibule(w: &mut World) {
+    for x in -977..=-974 {
+        for z in -125..=-124 {
+            w.set(x, 76, z, "waxed_weathered_cut_copper_slab");
+        }
+        if matches!(x, -977 | -974) {
+            for y in 73..=75 {
+                w.set(x, y, -126, if y == 75 { LIGHT } else { FRAME });
+            }
+        }
+    }
+    w.sign(
+        -977,
+        74,
+        -125,
+        "south",
+        ["Chamberlin", "Hall", "1150", "University Ave"],
+        "dark_oak",
+        "white",
+    );
+    w.sign(
+        -974,
+        74,
+        -125,
+        "south",
+        ["Ingersoll", "Physics", "Museum", "Upstairs"],
+        "dark_oak",
+        "white",
+    );
+
+    // The original east entrance also serves the museum. Follow the stone
+    // border to the stairs, with the offices still open on either side.
+    for x in -978..=-957 {
+        for z in -129..=-128 {
+            w.set(x, 72, z, "smooth_sandstone");
+        }
+        w.set(x, 72, -130, "polished_andesite");
+        if x % 4 == 0 {
+            w.set(x, 76, -128, LIGHT);
+        }
+    }
+    for x in -977..=-974 {
+        w.set(x, 72, -127, "polished_andesite");
+    }
+    for x in -973..=-957 {
+        if matches!(x, -969..=-968 | -961..=-960) {
+            continue;
+        }
+        for y in 73..=75 {
+            let block = match (x % 4, y) {
+                (0, _) => FRAME,
+                (_, 73) => BENCH,
+                _ => "white_stained_glass",
+            };
+            w.set(x, y, -130, block);
+        }
+    }
+    w.sign(
+        -964,
+        74,
+        -129,
+        "south",
+        ["Ingersoll", "Physics", "Museum", "<-- Stairs"],
+        "birch",
+        "black",
+    );
+}
+
+// Keep a through corridor between the column rows. The two colors from
+// the exhibit rooms meet at the turn from the stairs.
+fn landing(w: &mut World) {
+    for x in -978..=-966 {
+        for z in -141..=-135 {
+            let block = match z {
+                -140 | -135 => "polished_andesite",
+                _ => "smooth_sandstone",
+            };
+            w.set(x, 76, z, block);
+        }
+        if x % 4 == 0 {
+            w.set(x, 80, -138, LIGHT);
+        }
+        if matches!(x, -971 | -970) {
+            continue;
+        }
+        w.set(x, 77, -141, BENCH);
+        w.set(
+            x,
+            78,
+            -141,
+            if x % 3 == 0 {
+                FRAME
+            } else {
+                "white_stained_glass"
+            },
+        );
+        w.set(x, 79, -141, FRAME);
+    }
+    for x in -978..=-974 {
+        let color = if x <= -976 {
+            "orange_concrete"
+        } else {
+            "blue_concrete"
+        };
+        w.set(x, 78, -141, color);
+        w.set(x, 79, -141, if x == -976 { LIGHT } else { color });
+    }
+    w.sign(
+        -976,
+        78,
+        -140,
+        "south",
+        ["L.R. Ingersoll", "Physics", "Museum", "<--"],
+        "dark_oak",
+        "white",
+    );
+    // Reading bench in the bay east of the stair column.
+    for x in -974..=-966 {
+        for y in 77..=79 {
+            w.set(
+                x,
+                y,
+                -135,
+                if matches!(x, -974 | -966) {
+                    FRAME
+                } else if y == 77 {
+                    BENCH
+                } else {
+                    "white_stained_glass"
+                },
+            );
+        }
+    }
+    for x in -973..=-969 {
+        let seat = match x {
+            -973 | -969 => "bookshelf",
+            _ => "oak_stairs[facing=south]",
+        };
+        w.set(x, 77, -136, seat);
+    }
+    w.set(-969, 78, -136, "potted_fern");
+    w.sign(
+        -978,
+        78,
+        -135,
+        "east",
+        ["Ingersoll", "Physics", "Museum", ""],
+        "dark_oak",
+        "white",
+    );
 }
 
 fn sound(w: &mut World) {

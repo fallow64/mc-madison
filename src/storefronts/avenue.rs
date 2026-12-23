@@ -1,5 +1,6 @@
 //! Regent Street shop windows. Integer frontage spans from ways.jsonl.
-//! Only fit out the first few metres, preserving the rest of each building.
+//! Most shops use the front six metres. Leopold’s includes its rear café.
+mod leopolds;
 use crate::World;
 
 const FRAME: &str = "polished_blackstone";
@@ -99,100 +100,66 @@ fn patio(w: &mut World, x: i32, g: i32, cloth: &str) {
     w.set(x, g + 2, 545, "potted_flowering_azalea_bush");
 }
 
-// Saveur's night view of Fabiola's and the Leopold's patio photo in
-// Family Destinations Guide show the paired neon boards and teal pinstripes.
-fn books_and_spaghetti(w: &mut World) {
-    for (left, right, entry, books) in [(-1194, -1181, -1183, true), (-1180, -1168, -1178, false)] {
-        let shop = Shop {
-            left,
-            right,
-            entry,
-            front: 549,
-            inward: 1,
-        };
-        let g = shop.fit(w, "green_terracotta", "dark_oak_planks");
-        for x in left..=right {
-            for z in 545..=548 {
-                w.set(x, g, z, "smooth_stone");
+// Saveur's night view of Fabiola's.
+fn fabiolas(w: &mut World) {
+    let (left, right, entry) = (-1180, -1168, -1178);
+    let shop = Shop {
+        left,
+        right,
+        entry,
+        front: 549,
+        inward: 1,
+    };
+    let g = shop.fit(w, "green_terracotta", "dark_oak_planks");
+    for x in left..=right {
+        for z in 545..=548 {
+            w.set(x, g, z, "smooth_stone");
+            for h in 1..=3 {
+                w.set(x, g + h, z, "air");
+            }
+        }
+        w.set(x, g + 4, 548, "black_wool");
+        w.set(x, g + 4, 547, "smooth_sandstone_slab[type=top]");
+        if (x - left) % 4 == 0 && x != entry {
+            w.set(x, g + 3, 548, "lantern[hanging=true]");
+            if x != left && x != right {
                 for h in 1..=3 {
-                    w.set(x, g + h, z, "air");
-                }
-            }
-            let canvas = if books {
-                if x.rem_euclid(4) == 0 {
-                    "light_blue_wool"
-                } else {
-                    "cyan_wool"
-                }
-            } else {
-                "black_wool"
-            };
-            w.set(x, g + 4, 548, canvas);
-            w.set(
-                x,
-                g + 4,
-                547,
-                if books {
-                    canvas
-                } else {
-                    "smooth_sandstone_slab[type=top]"
-                },
-            );
-            if (x - left) % 4 == 0 && x != entry {
-                w.set(x, g + 3, 548, "lantern[hanging=true]");
-                if x != left && x != right {
-                    for h in 1..=3 {
-                        w.set(x, g + h, 549, "bricks");
-                    }
-                }
-            }
-            if books && x < entry - 1 {
-                for h in 1..=3 {
-                    w.set(x, g + h, 554, "bookshelf");
-                }
-            } else if !books && x > entry + 1 {
-                w.set(x, g + 1, 554, "red_glazed_terracotta");
-                if x % 2 == 0 {
-                    w.set(x, g + 2, 554, "flower_pot");
+                    w.set(x, g + h, 549, "bricks");
                 }
             }
         }
-        for x in if books {
-            [-1192, -1187]
-        } else {
-            [-1174, -1170]
-        } {
-            patio(w, x, g, if books { "white_carpet" } else { "red_carpet" });
+        if x > entry + 1 {
+            w.set(x, g + 1, 554, "red_glazed_terracotta");
+            if x % 2 == 0 {
+                w.set(x, g + 2, 554, "flower_pot");
+            }
         }
-        let center = if books { -1184 } else { -1177 };
-        for x in center - 3..=center + 3 {
-            w.set(
-                x,
-                g + 5,
-                549,
-                if x == center - 3 || x == center + 3 {
-                    LIGHT
-                } else if books {
-                    "warped_planks"
-                } else {
-                    "red_concrete"
-                },
-            );
-        }
-        w.sign(
-            center,
+    }
+    for x in [-1174, -1170] {
+        patio(w, x, g, "red_carpet");
+    }
+    let center = -1177;
+    for x in center - 3..=center + 3 {
+        w.set(
+            x,
             g + 5,
-            548,
-            "north",
-            if books {
-                ["", "LEOPOLD'S", "Books Bar Café", ""]
+            549,
+            if x == center - 3 || x == center + 3 {
+                LIGHT
             } else {
-                ["", "FABIOLA'S", "Spaghetti", "House & Deli"]
+                "red_concrete"
             },
-            "dark_oak",
-            if books { "yellow" } else { "red" },
         );
     }
+    w.sign(
+        center,
+        g + 5,
+        548,
+        "north",
+        ["", "FABIOLA'S", "Spaghetti", "House & Deli"],
+        "dark_oak",
+        "red",
+    );
 }
 
 // indiecoffee.net exterior photograph, black metal surrounds and box sign.
@@ -297,7 +264,8 @@ fn butterbird(w: &mut World) {
 }
 
 pub fn detail(w: &mut World) {
-    books_and_spaghetti(w);
+    leopolds::detail(w);
+    fabiolas(w);
     indie(w);
     butterbird(w);
 }

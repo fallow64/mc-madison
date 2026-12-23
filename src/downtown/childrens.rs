@@ -3,6 +3,39 @@
 //! Play features: madisonchildrensmuseum.org/exhibits/{rooftop-ramble,wonderground}/
 use crate::{World, buildings::raster};
 
+mod concourse;
+mod exterior;
+mod galleries;
+mod overlook;
+const TEAL: &str = "waxed_oxidized_cut_copper";
+const PAINT: [&str; 7] = [
+    "red_concrete",
+    "orange_concrete",
+    "yellow_concrete",
+    "lime_concrete",
+    "cyan_concrete",
+    "blue_concrete",
+    "purple_concrete",
+];
+
+fn fascia(w: &mut World, x: i32, y: i32, z: i32, width: i32, label: &str, north: bool) {
+    for i in 0..width {
+        w.set(x + i, y, z, "cyan_concrete");
+    }
+    w.inscription(
+        [
+            x as f64 + width as f64 * 0.5,
+            y as f64 + 0.22,
+            z as f64 + if north { -0.02 } else { 1.02 },
+        ],
+        [if north { 180. } else { 0. }, 0.],
+        [1.65, 1.65],
+        label,
+        "#fff7d4",
+        false,
+    );
+}
+
 const STONE: &str = "smooth_sandstone";
 const PANE: &str = "gray_stained_glass";
 const AIR: &str = "air";
@@ -101,7 +134,8 @@ pub fn detail(w: &mut World) {
                 }
             } else if edge {
                 match y {
-                    90 => "quartz_bricks",
+                    90 => "cut_sandstone",
+                    89 if !bay => "chiseled_sandstone",
                     89 => "smooth_quartz",
                     82..=88 if bay => {
                         if y == 85 {
@@ -110,16 +144,21 @@ pub fn detail(w: &mut World) {
                             } else {
                                 STONE
                             }
+                        } else if shade {
+                            "light_gray_stained_glass"
                         } else {
                             PANE
                         }
                     }
+                    81 if shade && !bay => "chiseled_sandstone",
+                    81 if shade => "cut_sandstone",
+                    82..=88 if shade => "quartz_pillar",
                     80 if shop && (pinckney && z >= -426 || east && z >= -430 || tip) => {
                         "purple_concrete"
                     }
                     76..=79 if shop => {
-                        if y == 78 {
-                            "black_stained_glass"
+                        if shade {
+                            "glass"
                         } else {
                             PANE
                         }
@@ -130,9 +169,13 @@ pub fn detail(w: &mut World) {
             } else {
                 match y {
                     90 => "grass_block",
+                    85 if !(727..=746).contains(&x) || !(-450..=-438).contains(&z) => AIR,
+                    81 if (731..=737).contains(&x) && (-438..=-433).contains(&z) => AIR,
                     81 | 85 | 89 if x % 5 == 2 && z % 5 == -2 => LIGHT,
+                    85 => "jungle_planks",
+                    81 | 89 if x % 6 == 2 => "stripped_oak_log[axis=z]",
                     89 => "smooth_quartz",
-                    74 | 81 | 85 => "birch_planks",
+                    74 | 81 => "birch_planks",
                     ..=73 => "stone_bricks",
                     _ => AIR,
                 }
@@ -140,14 +183,22 @@ pub fn detail(w: &mut World) {
             w.set(x, y, z, m)
         }
         // Sloped green sunshades and narrow dark frames above the display windows.
-        if shade && shop && !tip && z < -411 {
+        let entry = if pinckney {
+            (-429..=-424).contains(&z)
+        } else {
+            (-436..=-431).contains(&z)
+        };
+        if shade && !tip {
+            exterior::bay(w, (x, z), &cells, pinckney, bay, entry);
+        }
+        if shade && shop && !tip && !entry && z < -411 {
             let (dx, dz) = if pinckney { (-1, 0) } else { (1, 0) };
             for d in 1..=2 {
                 let (a, b) = (x + dx * d, z + dz * d);
-                if (a > 745 || b < -415) && !cells.contains(&(a, b)) && w.get(a, 79 - d, b) == AIR {
+                if (a > 745 || b < -415) && !cells.contains(&(a, b)) && w.get(a, 80 - d, b) == AIR {
                     w.set(
                         a,
-                        79 - d,
+                        80 - d,
                         b,
                         if d == 1 {
                             "lime_concrete"
@@ -173,19 +224,8 @@ pub fn detail(w: &mut World) {
         w.set(x, 74, z, "smooth_stone");
         post(w, x, z, 75, 77, AIR)
     }
-    for x in 751..=753 {
-        w.set(
-            x,
-            80,
-            -410,
-            ["cyan_concrete", "lime_concrete", "yellow_concrete"][(x - 751) as usize],
-        );
-        for z in -409..=-408 {
-            w.set(x, 78, z, "blue_concrete");
-            w.set(x, 90, z, "smooth_stone_slab[type=top]")
-        }
-    }
-    for (i, s) in ["madison", "children's", "museum"].iter().enumerate() {
+    let words = ["madison", "children's", "museum"];
+    for (i, s) in words.iter().enumerate() {
         let z = -427 + i as i32 * 6;
         let mut plane = i32::MAX;
         for j in 0..5 {
@@ -208,11 +248,12 @@ pub fn detail(w: &mut World) {
             [755.02, 80.10, z as f64 + 2.5],
             [-90., 0.],
             [2.6, 2.6],
-            s,
+            words[2 - i],
             "#ffffff",
             false,
         );
     }
+    exterior::entrances(w);
     // Gallery floors linked by a continuous ladder inside the glazed clubhouse.
     post(w, 745, -447, 75, 94, "stripped_oak_log");
     for x in 740..=745 {
@@ -254,8 +295,11 @@ pub fn detail(w: &mut World) {
         }
         w.set(x, 75, -455, LIGHT);
     }
+    concourse::detail(w);
     ramble(w);
+    galleries::detail(w);
     post(w, 745, -446, 75, 91, "ladder[facing=south]");
+    overlook::detail(w);
     wonderground(w);
 }
 
@@ -266,7 +310,7 @@ fn ramble(w: &mut World) {
             w.set(x, 90, z, "birch_planks");
             if x == 738 || x == 752 || z == -453 || z == -444 {
                 for y in 91..=94 {
-                    let door = z == -444 && (743..=744).contains(&x) && y <= 93;
+                    let door = z == -444 && (744..=746).contains(&x) && y <= 93;
                     w.set(
                         x,
                         y,
@@ -297,8 +341,14 @@ fn ramble(w: &mut World) {
         w.set(x, 91, -451, "mud_bricks");
         w.set(x, 92, -451, "potted_fern")
     }
-    for x in 740..=742 {
-        w.set(x, 91, -449, "sand")
+    for x in 739..=741 {
+        w.set(x, 91, -451, "sand");
+        if x != 740 {
+            w.set(x, 92, -451, "turtle_egg[eggs=3]")
+        }
+    }
+    for x in 744..=746 {
+        w.set(x, 90, -443, "packed_mud");
     }
     // Planting beds wrap the pond. A winding gravel walk leads to Capitol Point.
     for z in -442..=-415 {
@@ -437,6 +487,13 @@ fn wonderground(w: &mut World) {
             );
         }
     }
+    // Two-wide garden walk from the lower doorway under the sail.
+    for x in 748..=749 {
+        for z in -466..=-456 {
+            w.set(x, 69, z, "packed_mud");
+            post(w, x, z, 70, 72, AIR);
+        }
+    }
     // Thicket timber platforms, sagging rope bridge, enclosed orange chute.
     for (cx, cz) in [(741, -470), (751, -470), (751, -478)] {
         for a in -2i32..=2 {
@@ -517,6 +574,56 @@ fn wonderground(w: &mut World) {
                 },
             );
             w.set(x, 72, z, "smooth_quartz_slab")
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs local orthophotos and full world grid"]
+fn museum_landings() {
+    let mut w = World::new();
+    detail(&mut w);
+    super::possible_opolis::detail(&mut w);
+    for (x, y, z) in [
+        (737, 75, -432),
+        (736, 82, -442),
+        (739, 82, -449),
+        (750, 82, -440),
+        (734, 86, -445),
+        (740, 86, -443),
+        (742, 86, -443),
+        (742, 91, -449),
+        (744, 91, -444),
+        (752, 91, -410),
+        (752, 91, -408),
+        (745, 82, -436),
+        (748, 70, -460),
+    ] {
+        assert_ne!(w.get(x, y - 1, z), AIR);
+        for h in y..=y + 1 {
+            assert_eq!(w.get(x, h, z), AIR, "{x}, {h}, {z}");
+        }
+    }
+    // Every key must still sound after the mezzanine and climber are built.
+    for (x, note) in (745..=752).zip([6, 8, 10, 11, 13, 15, 17, 18]) {
+        assert_eq!(w.get(x, 81, -453), "clay");
+        assert_eq!(
+            w.get(x, 82, -453),
+            format!("note_block[instrument=flute,note={note}]")
+        );
+        assert_eq!(w.get(x, 83, -453), AIR);
+    }
+    for (x, y, z, dx, dz, n) in [
+        (739, 75, -429, 1, 0, 7),
+        (735, 82, -442, -1, 0, 4),
+        (742, 86, -444, 0, -1, 5),
+    ] {
+        for t in 0..n {
+            let (a, b) = (x + t * dx, z + t * dz);
+            assert!(w.get(a, y + t, b).contains("_stairs"));
+            for h in y + t + 1..=y + t + 3 - i32::from(t == n - 1) {
+                assert_eq!(w.get(a, h, b), AIR, "{a}, {h}, {b}");
+            }
         }
     }
 }

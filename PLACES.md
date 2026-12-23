@@ -67,7 +67,7 @@
 | MMoCA | Inside the triangular glass staircase | `324 67 -206` |
 | Geology Museum | Mastodon skeleton in Weeks Hall | `-1035 66 237` |
 | Physics Museum | Playable sound and light experiments | `-983 77 -138` |
-| Children’s Museum | Possible-opolis and the diner | `745 82 -436` |
+| Children’s Museum | Welcome desk, climbing tree and rooftop garden | `737 75 -432` |
 | Hamel Music Center | Folded concrete and glass on University Avenue | `-375 66 -64` |
 
 ## Shops & dining

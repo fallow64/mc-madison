@@ -89,7 +89,16 @@ pub fn detail(w: &mut World) {
     // Cap the opening above the lower lobby.
     for x in -1048..=-1041 {
         for y in 71..=76 {
-            w.set(x, y, 239, if y == 71 { WOOD } else { "white_terracotta" });
+            w.set(
+                x,
+                y,
+                239,
+                if y == 71 {
+                    "stripped_dark_oak_log[axis=x]"
+                } else {
+                    "white_terracotta"
+                },
+            );
         }
     }
     for (x, face) in [(-1057, "west"), (-1032, "east")] {
@@ -103,9 +112,104 @@ pub fn detail(w: &mut World) {
             w.set(inside, 66, z, &format!("spruce_stairs[facing={face}]"));
         }
     }
+    entrance(w);
     minerals(w);
     cave(w);
     mastodon(w);
+}
+
+fn entrance(w: &mut World) {
+    // Extend the existing dark eave over the sidewalk. The outermost
+    // step is at sidewalk level, so the canopy stays above the transom.
+    for x in -1048..=-1041 {
+        for z in 251..=252 {
+            let block = if z == 251 && matches!(x, -1046 | -1043) {
+                LIGHT
+            } else {
+                "dark_oak_slab[type=top]"
+            };
+            w.set(x, 68, z, block);
+        }
+    }
+    for x in -1047..=-1042 {
+        // Remove remnants of the former floor above the stairwell and
+        // line the opening with the same quartz as the case gallery.
+        for z in 247..=249 {
+            w.set(x, 69, z, "air");
+            w.set(x, 70, z, "air");
+            w.set(
+                x,
+                71,
+                z,
+                if z == 248 && matches!(x, -1046 | -1043) {
+                    LIGHT
+                } else {
+                    "smooth_quartz"
+                },
+            );
+        }
+        if matches!(x, -1047 | -1042) {
+            w.set(x, 66, 250, LIGHT);
+            w.set(x, 67, 250, WOOD);
+        }
+    }
+    w.sign(
+        -1047,
+        65,
+        251,
+        "south",
+        ["UW Geology", "Museum", "Minerals", "& Fossils"],
+        "dark_oak",
+        "white",
+    );
+
+    // Layered stone jambs and lintel frame the sightline to the skeleton.
+    for (x, border, title) in [(-1049, -1047, "Mastodon"), (-1040, -1042, "Wisconsin cave")] {
+        for z in 239..=246 {
+            w.set(border, 65, z, "polished_granite");
+        }
+        for (dy, rock) in [
+            WOOD,
+            "polished_granite",
+            "smooth_sandstone",
+            "polished_andesite",
+            LIGHT,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            w.set(x, 66 + dy as i32, 239, rock);
+        }
+        w.sign(
+            x,
+            68,
+            240,
+            "south",
+            ["", title, "Ahead", ""],
+            "dark_oak",
+            "white",
+        );
+    }
+
+    // A small guide counter and a waiting bench flank the stair, clear
+    // of the meteorite plinths and both mineral case aisles.
+    for x in -1049..=-1047 {
+        w.set(x, 66, 245, WOOD);
+    }
+    w.set(-1049, 67, 245, "potted_fern");
+    w.set(-1048, 66, 245, "lectern[facing=south]");
+    w.sign(
+        -1047,
+        66,
+        246,
+        "south",
+        ["", "Museum", "Guides", ""],
+        "birch",
+        "black",
+    );
+    for x in -1041..=-1039 {
+        w.set(x, 66, 248, "spruce_stairs[facing=south]");
+    }
 }
 
 fn minerals(w: &mut World) {

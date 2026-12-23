@@ -15,7 +15,9 @@ pub fn detail(w: &mut World) {
     for i in 0..7 {
         let x = 739 + i;
         for z in -430..=-429 {
-            for y in 75..75 + i {
+            // Leave the headroom and play props in the cubby beneath the top steps.
+            let bottom = if i >= 4 { 77 } else { 75 };
+            for y in bottom..75 + i {
                 w.set(
                     x,
                     y,
@@ -82,7 +84,9 @@ fn climber(w: &mut World) {
     for x in 729..=740 {
         for z in -448..=-439 {
             if x == 729 || x == 740 || z == -448 || z == -439 {
-                if !(-445..=-444).contains(&z) {
+                // The bridge turns south here to clear the rooftop stair rail.
+                let landing = x == 740 && z == -443;
+                if !(-445..=-444).contains(&z) && !landing {
                     w.set(x, 86, z, "light_blue_stained_glass");
                 }
             } else {

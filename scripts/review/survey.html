@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Madison on foot · Field notes</title>
+<style>
+*{box-sizing:border-box} body{background:#101f23;color:#f9f4e5;font:16px/1.48 system-ui,sans-serif;margin:0}main{max-width:1480px;padding:clamp(12px,2.6vw,46px);margin:auto}header,nav,footer,.line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}header,.line,footer{justify-content:space-between}h1,h2{font:400 clamp(25px,3.1vw,46px)/1.18 Georgia;margin:.15em 0}h2{font-size:clamp(23px,2vw,33px)}p{margin:8px 0 12px}small,label,code{font:13px/1.55 ui-monospace,monospace;color:#a6c7be}small{letter-spacing:.12em;text-transform:uppercase;color:#f9c58a}a{color:#f9c58a;text-underline-offset:4px}header{border-bottom:1px solid #465756;padding-bottom:14px}nav{margin:17px 0}button,input,select{background:#1c3338;border:1px solid #506263;color:inherit;border-radius:6px;font:inherit;padding:8px 11px;cursor:pointer}button:hover,button.on,select:focus{border-color:#f9c58a;color:#f9c58a}button:disabled{opacity:.5}input{cursor:text;max-width:230px}#count{margin-left:auto}.grid{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:2vw}figure{margin:0}#photo{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0c1719}figure .line{margin-top:10px}.map{position:relative;aspect-ratio:1;overflow:hidden;border-radius:6px;background:#162c30}.map img,.map svg{width:100%;height:100%;position:absolute;inset:0}.map img{filter:brightness(.66) saturate(.68)}circle{stroke:#111f26;stroke-width:5;cursor:pointer}circle:hover{fill:white}#pin{pointer-events:none;stroke:white;stroke-width:14;fill:none}#note{font-size:18px}#idea,footer,.hint{color:#bcd0cd;font-size:14px}#tag{padding:4px 8px;border-radius:5px;font-weight:650;font-size:13px;color:#14242b}.line button{font-size:14px}.badges{font-size:13px;display:flex;gap:13px;flex-wrap:wrap;margin:10px 0}.badges span:before{content:'●';color:var(--c);margin-right:6px}footer{margin:20px 0;border-top:1px solid #435759;padding-top:12px}.hint{margin-top:15px}#buttons{display:flex;gap:6px;flex-wrap:wrap}#navtitle{margin-top:14px}#number{color:#fcce92}#jump{max-width:220px} [hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}aside{max-width:600px}#count{margin-left:0}nav{gap:7px}select,input,button{font-size:14px;padding:8px}h1{font-size:34px}#note{font-size:16px}}
+</style>
+<main>
+<header><div><small>MC Madison &nbsp; / &nbsp; Field survey</small><h1>Between destinations</h1></div>
+<div><button id="prev" aria-label="Previous place">←</button> <select id="jump" aria-label="Place"></select> <button id="next" aria-label="Next place">→</button></div></header>
+<nav>
+<input type="search" placeholder="Street, ID or keyword" id="find" aria-label="Search">
+<select id="issue" aria-label="Topic"><option value="">Every topic</option></select>
+<select id="level" aria-label="Priority"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="ok">Keep</option></select>
+<button id="pairs">Revisited</button><button id="reset">Reset</button><code id="count"></code></nav>
+<div class="grid"><section id="card">
+<figure><a id="full" target="_blank" rel="noopener"><img id="photo" alt=""></a>
+<div class="line"><code id="number"></code><div id="buttons"></div></div></figure>
+<div class="line" id="navtitle"><h2 id="title"></h2><span id="tag"></span></div>
+<code id="coords"></code><p id="note"></p><p id="idea"></p>
+</section>
+<aside><div class="map"><img src="map.jpg" alt="North-up overview of Minecraft Madison"><svg viewBox="0 0 3712 3712" id="points" aria-label="Survey points"></svg></div>
+<div class="badges" id="legend"></div>
+<p class="hint">Select a dot or use the arrow keys. Street names give the nearest mapped road. Coordinates mark the ground below each camera.</p>
+<p class="hint">These are first impressions from the survey build. Priority reflects what caught a reviewer’s eye. Dark road edges can be changes in grade, and green strips often mark bike lanes. Use the release view where available to check what changed.</p></aside></div>
+<footer><span>Random sample across the walkable map · 66 m minimum from earlier cameras and teleport points</span><a href="notes.tsv">Review table ↗</a></footer>
+</main>
+<script>
+const all=/*DATA*/[], $=id=>document.getElementById(id);
+const colors={high:'#ff9077',medium:'#f5ca77',low:'#96c4d2',ok:'#98d8a8'}, names={high:'High',medium:'Medium',low:'Low',ok:'Keep'};
+let list=all,current=null,only=false,mode='client';
+const option=(s,v)=>new Option(s,v);
+Object.entries(names).forEach(([k,n])=>{const a=document.createElement('span');a.style.setProperty('--c',colors[k]);a.textContent=n;$('legend').append(a)});
+[...new Set(all.map(r=>r.topic))].sort().forEach(k=>$('issue').add(option(k[0].toUpperCase()+k.slice(1),k)));
+function photo(m){
+ mode=m;const r=current,src=m+'/'+r.id+'.png';
+ $('full').href=src;$('photo').src=src;$('photo').alt=r.id+' near '+r.near;
+ $('buttons').replaceChildren();
+ for(const [k,label] of [['client','Survey'],['retakes','Other angle'],['revisit','Release']]){
+  if((k==='revisit'&&!r.revisited)||(k==='retakes'&&!r.extra))continue;
+  const b=document.createElement('button');b.textContent=label;b.classList.toggle('on',k===m);b.onclick=()=>photo(k);$('buttons').append(b)
+ }
+ let text=[r.note,r.idea];if(m==='retakes'&&r.other&&r.other[0]!=='retake')text=r.other.slice(2);
+ if(m==='client'&&r.view==='alternate')text=r.original.slice(2);
+ if(m==='revisit'&&r.status)text=[r.status,'Survey note · '+r.note];
+ $('note').textContent=text[0];$('idea').textContent=text[1];
+}
+function go(id){
+ const r=current=list.find(s=>s.id===id)||list[0];if(!r)return;
+ $('jump').value=r.id;history.replaceState(null,'','#'+r.id);
+ $('number').textContent=r.id.toUpperCase()+'  /  '+(list.indexOf(r)+1)+' of '+list.length;
+ $('title').textContent='Near '+r.near;
+ $('tag').textContent=names[r.priority]+' · '+r.topic;$('tag').style.backgroundColor=colors[r.priority];
+ $('coords').textContent='X '+r.x+'   Y '+Number(r.feet)+'   Z '+r.z+'   ·   '+r.offset_m+' m from road';
+ $('pin').setAttribute('cx',1971.5+Number(r.x));$('pin').setAttribute('cy',1856.5+Number(r.z));
+ photo(r.view==='alternate'?'retakes':'client');
+}
+function filter(id){
+ const q=$('find').value.trim().toLowerCase();
+ list=all.filter(r=>(!only||r.revisited)&&(!$('level').value||$('level').value===r.priority)&&(!$('issue').value||$('issue').value===r.topic)&&[r.near,r.id,r.note,r.idea].join(' ').toLowerCase().includes(q));
+ $('pairs').classList.toggle('on',only);$('count').textContent=list.length+' / '+all.length+' places';
+ $('card').hidden=!list.length;$('jump').replaceChildren();
+ for(const k of ['prev','next','jump'])$(k).disabled=!list.length;
+ const svg=$('points');svg.replaceChildren();
+ for(const r of list){
+  $('jump').add(option(r.id+' · '+r.near,r.id));
+  const p=document.createElementNS(svg.namespaceURI,'circle');p.setAttribute('cx',1971.5+Number(r.x));p.setAttribute('cy',1856.5+Number(r.z));p.setAttribute('r',list.length<50?41:27);p.setAttribute('fill',colors[r.priority]);p.onclick=()=>go(r.id);svg.append(p)
+ }
+ if(list.length){const t=document.createElementNS(svg.namespaceURI,'circle');t.id='pin';t.setAttribute('r',65);svg.append(t);go(id)}
+}
+function step(delta){if(list.length)go(list[(list.indexOf(current)+delta+list.length)%list.length].id)}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('jump').onchange=e=>go(e.target.value);
+for(const k of ['find','issue','level'])$(k).oninput=()=>filter(current?.id);
+$('pairs').onclick=()=>{only=!only;filter(current?.id)};
+$('reset').onclick=()=>{only=false;for(const k of ['find','issue','level'])$(k).value='';filter(current?.id)};
+window.onkeydown=e=>{if(['SELECT','INPUT'].includes(e.target.tagName))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)};
+filter(location.hash.slice(1)||'s109');
+</script></html>

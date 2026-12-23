@@ -1,7 +1,10 @@
 //! Small features lost to the terrace median. Locate plant by residual
 //! height and contrast against the surrounding membrane. Solar is mapped
 //! separately, since a cast shadow can look just like a blue panel.
+pub(crate) mod low_wings;
+mod service;
 use crate::World;
+pub(crate) use service::service;
 use std::{collections::HashSet, sync::OnceLock};
 type Cell = (i32, i32);
 const AIR: &str = "air";
@@ -594,6 +597,7 @@ pub fn build(
     roof: &str,
     residential: bool,
     seed: usize,
+    allow_service: bool,
 ) {
     let r = Roof {
         width,
@@ -786,6 +790,21 @@ pub fn build(
             }
         }
         placed.push(center)
+    }
+    if allow_service && cells.len() >= 750 && placed.len() < limit {
+        let decks: Vec<_> = cells
+            .iter()
+            .filter_map(|&cell| {
+                let i = r.index(cell).unwrap();
+                (depth[i] >= 2 && heights[i] >= base + 3).then_some((cell, heights[i]))
+            })
+            .collect();
+        service(
+            w,
+            &decks,
+            axis,
+            (1 + cells.len() / 2500).min(3).min(limit - placed.len()),
+        );
     }
 }
 

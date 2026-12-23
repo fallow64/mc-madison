@@ -20,103 +20,12 @@ fn front(w: &mut World, x: f64, y: f64, z: i32, size: [f32; 2], text: &str, colo
     );
 }
 
+mod dane;
+mod shops;
+
 pub fn detail(w: &mut World) {
-    // The retail block steps down the grade toward Doty.
-    for (lo, hi, z, door, name, trim, color) in [
-        (987, 999, -176, 993, "ancora", "dark_prismarine", "#FFF2D5"),
-        (
-            1000,
-            1011,
-            -175,
-            1006,
-            "Oz by Oz",
-            "dark_oak_planks",
-            "#FFBE75",
-        ),
-        (
-            1025,
-            1032,
-            -174,
-            1029,
-            "GOOD NEWS",
-            "warped_planks",
-            "#B5FEFF",
-        ),
-    ] {
-        let g = w.ground(door, z - 2);
-        let ice = lo == 1025;
-        let top = if ice { 14 } else { 10 };
-        let mid = (lo + hi + 1) as f64 / 2.;
-        for x in lo..=hi {
-            let edge = x == lo || x == hi;
-            let entry = x == door || x == door - 1;
-            for d in -2..=9 {
-                for h in 0..=top {
-                    let block = if d < 0 {
-                        if d == -1 && (h == top || h == 5 || h == 9 && ice) {
-                            "smooth_sandstone_slab[type=top]"
-                        } else if h == 0 {
-                            "smooth_stone"
-                        } else if h <= 4 || d == -1 {
-                            "air"
-                        } else {
-                            continue;
-                        }
-                    } else if h == 0 {
-                        "spruce_planks"
-                    } else if d == 0 {
-                        match h {
-                            1..=3 if entry => "air",
-                            1..=3 if edge => DARK,
-                            1 => trim,
-                            2..=3 => "glass",
-                            4 => trim,
-                            5 => CREAM,
-                            _ if h == top => "cut_sandstone",
-                            _ if !edge && (x - lo) % 3 != 0 && matches!(h,6..=8|10..=12) => GLASS,
-                            _ if ice => "mud_bricks",
-                            _ => "smooth_sandstone",
-                        }
-                    } else if h > 5 {
-                        continue;
-                    } else if edge || d == 9 {
-                        "bricks"
-                    } else if h == 5 {
-                        if d % 4 == 2 && (x - door).abs() == 2 {
-                            BULB
-                        } else {
-                            "dark_oak_planks"
-                        }
-                    } else if d == 6 && x < hi - 2 && h == 1 {
-                        "barrel[facing=up]"
-                    } else if d == 6 && x < hi - 2 && h == 2 {
-                        if ice { "glass" } else { "dark_oak_slab" }
-                    } else if d == 3 && x == lo + 2 && h == 1 {
-                        "spruce_fence"
-                    } else if d == 3 && x == lo + 2 && h == 2 {
-                        "light_weighted_pressure_plate"
-                    } else if d == 3 && x == lo + 1 && h == 1 {
-                        "spruce_stairs[facing=west]"
-                    } else {
-                        "air"
-                    };
-                    w.set(x, g + h, z + d, block);
-                }
-            }
-        }
-        front(
-            w,
-            mid,
-            g as f64 + 4.12,
-            z,
-            [if ice { 3.4 } else { 4. }, 3.],
-            name,
-            color,
-        );
-        if ice {
-            front(w, 1027., g as f64 + 3.2, z, [1.9, 1.9], "ICE CREAM", color);
-        }
-    }
+    dane::detail(w);
+    shops::detail(w);
     let g = w.ground(1018, -179);
     auditorium(w, g);
     marquee(w, g);
@@ -200,7 +109,7 @@ fn marquee(w: &mut World, g: i32) {
     for x in 1012..=1024 {
         let a = (x - 1018i32).abs();
         // Clear the generic frontage and the OSM projection beneath the sign.
-        for z in -178..=-176 {
+        for z in -179..=-176 {
             w.set(x, g, z, "smooth_stone");
             for h in 1..=16 {
                 w.set(x, g + h, z, "air");
@@ -223,22 +132,57 @@ fn marquee(w: &mut World, g: i32) {
         if a > 4 {
             continue;
         }
-        let nose = if a == 4 { -177 } else { -178 };
-        for z in nose..=-176 {
-            for h in 4..=6 {
-                let b = if h == 4 {
-                    if z == nose { "red_concrete" } else { BULB }
-                } else if z == nose || a == 4 {
-                    "pearlescent_froglight"
-                } else {
-                    CREAM
-                };
-                w.set(x, g + h, z, b);
+        // A deep square-ended light box like the one seen from the sidewalk
+        // in secondcropcreative.com/music/mike-doughty. Keep the entire
+        // ticket queue clear below a row of recessed lamps.
+        for z in -179..=-176 {
+            let rim = z == -179 || a == 4;
+            let soffit = if rim {
+                "mangrove_slab[type=top]"
+            } else if a % 2 == 1 && z != -177 {
+                BULB
+            } else {
+                "smooth_quartz_slab[type=top]"
+            };
+            w.set(x, g + 4, z, soffit);
+            for h in 5..=6 {
+                w.set(
+                    x,
+                    g + h,
+                    z,
+                    if rim { "pearlescent_froglight" } else { CREAM },
+                );
+            }
+            if rim {
+                w.set(x, g + 7, z, "red_concrete");
             }
         }
-        w.set(x, g + 7, nose, "red_concrete");
-        if a == 4 {
-            w.set(x, g + 7, -176, "red_concrete");
+    }
+    // Brass-framed ticket hatch and a pair of globe sconces on the piers.
+    w.set(1018, g + 2, -176, "air");
+    w.set(1018, g + 2, -175, "air");
+    for x in [1012, 1024] {
+        w.set(x, g + 4, -176, "polished_blackstone_slab[type=top]");
+        w.set(x, g + 5, -176, BULB);
+        w.set(x, g + 6, -176, "polished_blackstone_slab");
+    }
+    for x in 1015..=1021 {
+        let a = (x - 1018i32).abs();
+        for h in 6..=8 {
+            if h < 8 || a <= 2 {
+                let pane = if a == 2 && h < 8 {
+                    "dark_oak_planks"
+                } else {
+                    "light_gray_stained_glass_pane[east=true,west=true]"
+                };
+                w.set(x, g + h, -175, pane);
+            }
+        }
+        if a == 3 {
+            w.set(x, g + 8, -174, BULB);
+            for h in 6..=8 {
+                w.set(x, g + h, -173, "red_wool");
+            }
         }
     }
     let y = g as f64;
@@ -268,8 +212,8 @@ fn marquee(w: &mut World, g: i32) {
         w,
         1018.5,
         y + 7.04,
-        -178,
-        [4.25, 3.65],
+        -179,
+        [5.65, 3.65],
         "MAJESTIC",
         "#FFF1B6",
     );
@@ -277,7 +221,7 @@ fn marquee(w: &mut World, g: i32) {
         w,
         1018.5,
         y + 6.13,
-        -178,
+        -179,
         [2.25, 2.7],
         "EMILY ANN ROBERTS",
         "#641E20",
@@ -286,7 +230,7 @@ fn marquee(w: &mut World, g: i32) {
         w,
         1018.5,
         y + 5.18,
-        -178,
+        -179,
         [2.15, 2.35],
         "JUL 30   •   8 PM",
         "#641E20",
@@ -301,13 +245,12 @@ fn marquee(w: &mut World, g: i32) {
         "#701F18",
     );
     for (x, yaw) in [(1013.96, 90.), (1023.04, -90.)] {
-        w.inscription(
-            [x, y + 7.18, -176.],
-            [yaw, 0.],
-            [1.24, 2.25],
-            "MAJESTIC",
-            "#FFE4A3",
-            true,
-        );
+        for (h, size, line, ink) in [
+            (7.08, [2.72, 3.35], "MAJESTIC", "#FFF1B6"),
+            (6.12, [1.86, 2.65], "EMILY ANN", "#641E20"),
+            (5.14, [1.68, 2.5], "ROBERTS 7/30", "#641E20"),
+        ] {
+            w.inscription([x, y + h, -177.], [yaw, 0.], size, line, ink, false);
+        }
     }
 }

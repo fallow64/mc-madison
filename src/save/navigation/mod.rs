@@ -2,8 +2,10 @@
 mod atlas;
 mod fountains;
 mod location;
+mod shelves;
 mod teleports;
 use std::{fmt::Write, fs, path::Path};
+pub(crate) use teleports::arrivals;
 
 const MAP: &str = "minecraft:filled_map[custom_data~{madison_map:1b}]";
 const MAIN: &str = "weapon.mainhand";
@@ -70,6 +72,7 @@ fn dispatch(
 pub(super) fn install(dir: &str, world: &crate::World) {
     atlas::save(dir, world);
     save(dir);
+    shelves::install(dir, world);
     teleports::install(dir, world);
     location::save(Path::new(dir), world);
 }
@@ -113,7 +116,7 @@ function madison:nav/rockets
 
     write(
         "nav/load",
-        "scoreboard objectives add madison.nav dummy\nscoreboard objectives add madison.use dummy\nscoreboard objectives add madison.book dummy\nscoreboard objectives add madison.rockets dummy\nscoreboard objectives add madison.tp trigger \"Madison Teleports\"\n",
+        "scoreboard objectives add madison.nav dummy\nscoreboard objectives add madison.use dummy\nscoreboard objectives add madison.book dummy\nscoreboard objectives add madison.rockets dummy\nscoreboard objectives add madison.tp trigger \"Madison Teleports\"\nscoreboard objectives add madison.recover trigger\n",
     );
     // The plugin refreshes #paper every ten ticks. Count down even after an
     // unclean shutdown so a copied world always recovers without the plugin.
@@ -144,15 +147,25 @@ execute if score #paper madison.nav matches 1.. run return 0
 execute unless score @s madison.use matches 1.. at @s if dimension minecraft:overworld run function madison:nav/zoom
 scoreboard players set @s madison.use 3
 ");
+    // A vanilla server visitor can recover a guide or map without operator access.
+    write(
+        "nav/recover",
+        "scoreboard players set @s madison.recover 0
+function madison:book
+function madison:map
+",
+    );
     write(
         "nav/vanilla",
         "execute as @a[tag=madison.paper] run function madison:nav/restore
 execute as @a unless score @s madison.nav matches 1..2 at @s run function madison:map
-execute as @a[scores={madison.book=1..2}] run function madison:nav/upgrade_book
-execute as @a unless score @s madison.book matches 3 run function madison:book
+execute as @a[scores={madison.book=1..3}] run function madison:nav/upgrade_book
+execute as @a unless score @s madison.book matches 4 run function madison:book
 execute as @a[scores={madison.tp=1..}] run function madison:nav/teleport
 scoreboard players set @a[scores={madison.tp=..-1}] madison.tp 0
 scoreboard players enable @a madison.tp
+execute as @a[scores={madison.recover=1..}] at @s run function madison:nav/recover
+scoreboard players enable @a madison.recover
 scoreboard players remove @a[scores={madison.use=1..}] madison.use 1
 scoreboard players add #clock madison.nav 1
 execute if score #clock madison.nav matches 10.. run function madison:nav/pulse

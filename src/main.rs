@@ -20,15 +20,16 @@ fn main() {
         "Choose a fresh output directory"
     );
     let mut w = World::new();
-    landscape::terrain(&mut w);
+    let asphalt = landscape::terrain(&mut w);
 
     eprintln!("Streets");
-    streets::roads::pave(&mut w);
+    let streets = streets::roads::pave(&mut w);
 
     eprintln!("Architecture");
     buildings::build_city(&mut w);
     downtown::skyline(&mut w);
     buildings::garages::detail(&mut w);
+    buildings::washington_place::detail(&mut w);
     campus::uw_paths::detail(&mut w);
     streets::furnish(&mut w);
     downtown::mansion_hill(&mut w);
@@ -48,18 +49,53 @@ fn main() {
     landscape::regatta::detail(&mut w);
     storefronts::detail(&mut w);
     downtown::landmarks(&mut w);
+    downtown::sites::detail(&mut w);
+    downtown::works::detail(&mut w);
     landscape::parks::detail(&mut w);
+    landscape::commons::detail(&mut w);
     landscape::law_park::detail(&mut w);
     streets::fixtures(&mut w);
+    campus::east_mall::arcade(&mut w);
 
     // Leave clearance around entrances and fixtures first, then add the canopy.
+    streets::edges::detail(&mut w);
+    streets::courts::detail(&mut w);
+    buildings::regent::detail(&mut w);
+    buildings::regent_row::detail(&mut w);
+    buildings::bassett::detail(&mut w);
+    buildings::approaches::detail(&mut w);
+    buildings::milton::detail(&mut w);
+    buildings::fuel::detail(&mut w);
+    campus::johnson::detail(&mut w);
+    campus::agricultural::detail(&mut w);
     landscape::trees(&mut w);
     sports::memorial::detail(&mut w);
     campus::carts::detail(&mut w);
     landscape::shore_and_gardens(&mut w);
     campus::alumni_park::detail(&mut w);
+    streets::bedford::connect(&mut w);
     streets::grade::finish(&mut w);
+    downtown::capitol::approach(&mut w);
     streets::rails::detail(&mut w);
+    streets::curb::detail(&mut w);
+    streets::alleys::detail(&mut w);
+    buildings::frontage::clothesline::detail(&mut w);
+    streets::bookboxes::detail(&mut w);
+    streets::grade::streetscape(&mut w, streets);
+    streets::east_walks::detail(&mut w);
+    streets::west_walks::detail(&mut w);
+    streets::lotpaint::resurface(&mut w, asphalt);
+    streets::arrivals::detail(&mut w);
+    streets::fleet::detail(&mut w);
+    streets::landings::detail(&mut w);
+    streets::tree_bays::detail(&mut w);
+    // The Broom court and park path meet the resurfaced lot material.
+    streets::path_edges::detail(&mut w);
+    campus::yard::detail(&mut w);
+    buildings::roofscape::low_wings::detail(&mut w);
+    landscape::parks::neighborhood::detail(&mut w);
+    landscape::gardens::detours::detail(&mut w);
+    buildings::rooms::finish_windows(&mut w);
     world::finish::complete(&mut w);
     w.finish_cars();
 

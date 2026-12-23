@@ -30,7 +30,9 @@ pub(crate) struct World {
     cars: Vec<models::Car>,
     pub(crate) parts: Vec<models::Part>,
     pub(crate) lettering: Vec<lettering::Lettering>,
+    pub(crate) windows: Vec<crate::buildings::rooms::Windows>,
     pub(crate) signs: std::collections::BTreeMap<(i32, i32, i32), save::Sign>,
+    pub(crate) shelves: std::collections::BTreeMap<[i32; 3], save::Shelf>,
     pub(crate) blocks: Vec<[u16; 192]>,
     pub(crate) palette: Vec<String>,
     ids: HashMap<String, u16>,
@@ -52,7 +54,9 @@ impl World {
             cars: vec![],
             parts: vec![],
             lettering: vec![],
+            windows: vec![],
             signs: Default::default(),
+            shelves: Default::default(),
             blocks: vec![[0; 192]; N],
             palette: vec![],
             ids: HashMap::new(),
@@ -93,6 +97,38 @@ impl World {
                 patterns: None,
             },
         );
+    }
+    pub(crate) fn shelf(&mut self, pos: [i32; 3], face: &str, wood: &str, items: [&str; 3]) {
+        let items = items.map(|id| save::ShelfItem::Plain(id.into()));
+        self.place_shelf(pos, face, wood, items);
+    }
+    pub(crate) fn reading_shelf(
+        &mut self,
+        pos: [i32; 3],
+        face: &str,
+        wood: &str,
+        title: &'static str,
+        pages: [&'static str; 2],
+    ) {
+        use save::ShelfItem::{Plain, WrittenBook};
+        self.place_shelf(
+            pos,
+            face,
+            wood,
+            [
+                Plain("book".into()),
+                WrittenBook { title, pages },
+                Plain("writable_book".into()),
+            ],
+        );
+    }
+    fn place_shelf(&mut self, pos: [i32; 3], face: &str, wood: &str, items: [save::ShelfItem; 3]) {
+        let [x, y, z] = pos;
+        let block = format!(
+            "{wood}_shelf[facing={face},powered=false,side_chain=unconnected,waterlogged=false]"
+        );
+        self.set(x, y, z, &block);
+        self.shelves.insert(pos, save::Shelf { block, items });
     }
     pub(crate) fn banner(
         &mut self,

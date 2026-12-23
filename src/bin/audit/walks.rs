@@ -9,8 +9,82 @@ use std::collections::VecDeque;
 const START: Pos = [689, 79, -274];
 // Feet coordinates on paved approaches, rather than on building centroids.
 const WALKS: &[(&str, Pos)] = &[
+    ("Meriter covered drive", [-676, 61, 694]),
+    ("Meriter waiting room", [-682, 61, 703]),
+    ("Meriter upper landing", [-685, 67, 714]),
+    ("South Park fuel island", [-658, 61, 1009]),
+    ("South Park shop aisle", [-677, 61, 1000]),
+    ("Adams side porch", [-1326, 62, 683]),
+    ("Orchard laundry folding table", [-1168, 62, 772]),
+    ("Hawthorne Court grating", [-262, 63, -174]),
+    ("Regent shop windows", [-1430, 62, 515]),
+    ("Chamberlin stair apron", [-929, 77, -197]),
+    ("Grainger case room", [-705, 68, 12]),
+    ("Mosse student exhibition", [-530, 66, -115]),
+    ("Agricultural Engineering walk", [-1390, 73, -256]),
+    ("Broom courtyard", [525, 63, 396]),
+    ("Brittingham path junction", [-455, 60, 1034]),
+    ("Vilas verge walk", [-801, 63, 1034]),
+    ("Charter service drive walk", [-980, 72, -23]),
+    ("Iota Court apron", [83, 74, -543]),
+    ("Babcock entrance walk", [-1492, 69, -161]),
+    ("Railroad Street landing", [1439, 62, -484]),
+    ("Butler driveway walk", [860, 65, -586]),
+    ("East Main corner", [1030, 78, -255]),
+    ("Franklin Street walk", [961, 62, -716]),
+    ("Sellery west court", [-517, 66, 147]),
+    ("Sellery east court", [-499, 66, 148]),
+    ("N Lake coach boarding", [-350, 63, 127]),
+    ("North Park overpass", [-585, 72, -241]),
+    ("Mosse upper plaza", [-541, 66, -181]),
+    ("Valentia coffee", [-449, 66, -46]),
+    ("Walgreens aisle", [-450, 66, 30]),
+    ("Anytime Fitness", [-451, 66, 42]),
+    ("Pitaya", [-451, 66, 7]),
+    ("Majestic box office", [1018, 78, -179]),
+    ("East Wilson at Tempest", [1108, 74, -80]),
+    ("Quarter Row corner lounge", [215, 63, 628]),
     ("Capitol rotunda", [754, 88, -196]),
     ("State Street", [-10, 67, -234]),
+    ("Station One apron", [277, 65, -93]),
+    ("Station One engine floor", [270, 65, -100]),
+    ("Station One hose bench", [264, 65, -104]),
+    ("Station One gear racks", [251, 65, -94]),
+    ("Museum book exchange", [750, 76, -408]),
+    ("Mansion Hill book exchange", [471, 74, -476]),
+    ("Regent book exchange", [-1088, 61, 533]),
+    ("MacTaggart’s stair landing", [-32, 74, -424]),
+    ("MacTaggart’s deli", [-42, 69, -426]),
+    ("Madtown Wash front aisle", [-14, 62, 84]),
+    ("Madtown Wash folding table", [-9, 62, 93]),
+    ("Brittingham garden gate", [-257, 60, 850]),
+    ("Brittingham garden plots", [-257, 60, 864]),
+    ("Brittingham garden south walk", [-251, 60, 875]),
+    ("Campus Hardware threshold", [90, 63, 433]),
+    ("Echo Tap corner", [149, 64, 517]),
+    ("Echo Tap inside", [149, 64, 513]),
+    ("Echo Tap patio", [138, 64, 501]),
+    ("WORT control room", [196, 63, 603]),
+    ("WORT recording booth", [189, 63, 602]),
+    ("South Bedford rail crossing", [270, 62, 680]),
+    ("South Bedford at North Shore", [345, 60, 761]),
+    ("Brittingham Park Path", [359, 60, 810]),
+    ("Brittingham Boathouse porch", [328, 60, 911]),
+    ("Brittingham Boathouse workshop", [323, 60, 911]),
+    ("Royal Mart coolers", [195, 68, -246]),
+    ("Anthology print table", [339, 68, -241]),
+    ("Sencha Tea Bar counter", [358, 68, -230]),
+    ("Goodman’s watch cases", [366, 69, -232]),
+    ("Orpheum box office", [378, 69, -232]),
+    ("Orpheum balcony", [390, 74, -266]),
+    ("Leopold’s entrance", [-1183, 61, 544]),
+    ("Leopold’s book stacks", [-1188, 61, 554]),
+    ("Leopold’s reading corner", [-1192, 61, 557]),
+    ("Lisa Link Peace Park fountain", [61, 68, -255]),
+    ("Peace Park upper walk", [60, 69, -265]),
+    ("Peace Park chess tables", [63, 69, -276]),
+    ("Period Garden Park west bench", [566, 77, -644]),
+    ("Period Garden Park east bench", [574, 77, -640]),
     ("Capitol west approach", [650, 80, -201]),
     ("Chazen passage", [-461, 66, -137]),
     ("Library Mall", [-448, 64, -295]),
@@ -35,6 +109,12 @@ const WALKS: &[(&str, Pos)] = &[
     ("Geology Museum cave", [-1044, 66, 221]),
     ("Ingersoll Physics Museum sound bench", [-988, 77, -139]),
     ("Ingersoll Physics Museum puzzle", [-998, 77, -141]),
+    ("Children’s Museum welcome desk", [737, 75, -432]),
+    ("Children’s Museum Wildernest", [734, 75, -440]),
+    ("Children’s Museum sky bridge", [734, 86, -445]),
+    ("Children’s Museum Rooftop Ramble", [744, 91, -444]),
+    ("Children’s Museum Capitol Overlook", [752, 91, -408]),
+    ("Children’s Museum Wonderground", [748, 70, -460]),
     ("Possible-opolis climber", [736, 82, -442]),
     ("Possible-opolis diner", [750, 82, -440]),
     ("Possible-opolis puzzle", [739, 82, -449]),
@@ -75,7 +155,7 @@ impl Block {
             // Flat rails have no collision. Excluding them cuts every
             // street crossing between downtown and the Monona lakeshore.
             "rail" if !state.prop("shape").starts_with("ascending_") => Self::Air,
-            "air" => Self::Air,
+            "air" | "light" => Self::Air,
             _ if state.kind == "door" && state.prop("open") == "true" => {
                 Self::OpenDoor(match state.prop("facing") {
                     "north" | "south" => Axis::Z,
@@ -100,6 +180,11 @@ impl Block {
             | "cut_sandstone"
             | "polished_diorite"
             | "waxed_exposed_copper_grate"
+            | "bamboo_mosaic"
+            | "ochre_froglight"
+            | "waxed_oxidized_copper_grate"
+            | "waxed_oxidized_cut_copper"
+            | "stripped_oak_log"
             | "polished_granite"
             | "andesite"
             | "cobblestone"
@@ -214,6 +299,77 @@ impl Surface {
     }
 }
 
+// Feet on the exported pavement. Follow the northeast walk to Doty,
+// cross to the southwest side, then use the signed crossing at North Shore.
+const BEDFORD: &[Pos] = &[
+    [186, 62, 344],
+    [99, 62, 423],
+    [77, 63, 441], // Full landing just west of the half step.
+    [101, 63, 465],
+    [107, 63, 472],
+    [133, 64, 501],
+    [149, 64, 518],
+    [158, 64, 529],
+    [186, 64, 559],
+    [216, 63, 593],
+    [203, 63, 605],
+    [215, 62, 619],
+    [270, 62, 680],
+    [282, 62, 696],
+    [305, 61, 718],
+    [324, 61, 740],
+    [345, 60, 761],
+    [353, 60, 745],
+    [377, 60, 769],
+    [371, 60, 780],
+    [359, 60, 810],
+    [343, 60, 843],
+    [333, 60, 865],
+    [322, 60, 889],
+    [314, 60, 904],
+    [318, 60, 906],
+    [323, 60, 907],
+    [323, 60, 911],
+    [328, 60, 911],
+    [334, 60, 910],
+];
+
+// Follow the south sidewalk past the Majestic, cross Doty and round
+// the corner onto the uphill side of East Wilson.
+const KING_WILSON: &[Pos] = &[
+    [950, 80, -182],
+    [963, 80, -182],
+    [992, 78, -180],
+    [1018, 78, -179],
+    [1046, 77, -177], // Level side of the raised curb.
+    [1058, 76, -173],
+    [1082, 76, -173],
+    [1111, 74, -172],
+    [1136, 73, -171],
+    [1156, 72, -169],
+    [1186, 70, -167],
+    [1196, 70, -165],
+    [1191, 70, -154],
+    [1168, 71, -138],
+    [1144, 72, -117],
+    [1124, 73, -97],
+    [1108, 74, -80],
+];
+
+fn near_walk([ax, _, az]: Pos, [bx, _, bz]: Pos, x: i32, z: i32) -> bool {
+    let (dx, dz) = (bx - ax, bz - az);
+    let (u, v) = (x - ax, z - az);
+    let length = dx * dx + dz * dz;
+    let along = u * dx + v * dz;
+    if along <= 0 {
+        u * u + v * v <= 9
+    } else if along >= length {
+        (x - bx).pow(2) + (z - bz).pow(2) <= 9
+    } else {
+        (u * dz - v * dx).pow(2) <= 9 * length
+    }
+}
+
 const NONE: u32 = u32::MAX;
 struct Landing {
     height: Surface,
@@ -277,6 +433,9 @@ impl Walks {
         }
     }
     fn locate(&self, [x, y, z]: Pos) -> Option<(usize, u32)> {
+        self.locate_feet(x, (y * 16) as u16, z)
+    }
+    fn locate_feet(&self, x: i32, feet: u16, z: i32) -> Option<(usize, u32)> {
         if x < self.x0 || z < self.z0 || x - self.x0 >= self.stride as i32 {
             return None;
         }
@@ -284,18 +443,20 @@ impl Walks {
         let mut id = *self.first.get(cell)?;
         while id != NONE {
             let node = &self.landings[id as usize];
-            if node.height.uphill.is_none() && node.height.feet == (y * 16) as u16 {
+            if node.height.uphill.is_none() && node.height.feet == feet {
                 return Some((cell, id));
             }
             id = node.next;
         }
         None
     }
-    pub(super) fn verify(mut self, report: &mut Report) {
-        let Some(start) = self.locate(START) else {
-            report.hit("missing arrival pavement", START, "check the spawn");
-            return;
-        };
+    fn flood(
+        &mut self,
+        start: (usize, u32),
+        inside: impl Fn(usize) -> bool,
+        mut mark: impl FnMut(u32),
+    ) {
+        mark(start.1);
         self.landings[start.1 as usize].steps = 0;
         let mut q = VecDeque::from([start]);
         while let Some((cell, id)) = q.pop_front() {
@@ -303,6 +464,9 @@ impl Walks {
             let height = here.height;
             let steps = here.steps + 1;
             for dest in [cell - 1, cell + 1, cell - self.stride, cell + self.stride] {
+                if !inside(dest) {
+                    continue;
+                }
                 let axis = if dest.abs_diff(cell) == 1 {
                     Axis::X
                 } else {
@@ -319,11 +483,172 @@ impl Walks {
                         && height.connects(next.height, dest > cell)
                     {
                         next.steps = steps;
+                        mark(j);
                         q.push_back((dest, j));
                     }
                     j = next.next;
                 }
             }
+        }
+    }
+
+    // A route from spawn can succeed by taking a parallel street. Require
+    // each walk to pass each corner in order, within three metres
+    // of the sidewalk center line or the indicated crossing.
+    fn route(
+        &mut self,
+        report: &mut Report,
+        points: &[Pos],
+        [missing, broken, segments]: [&'static str; 3],
+    ) -> u32 {
+        let mut marked = Vec::new();
+        let mut total = 0;
+        for pair in points.windows(2) {
+            let [a, b] = [pair[0], pair[1]];
+            let (Some(from), Some(to)) = (self.locate(a), self.locate(b)) else {
+                report.hit(
+                    missing,
+                    if self.locate(a).is_none() { a } else { b },
+                    "check the pavement",
+                );
+                continue;
+            };
+            let (x0, z0, stride) = (self.x0, self.z0, self.stride);
+            self.flood(
+                from,
+                |i| {
+                    let x = x0 + (i % stride) as i32;
+                    let z = z0 + (i / stride) as i32;
+                    near_walk(a, b, x, z)
+                },
+                |id| marked.push(id),
+            );
+            let steps = self.landings[to.1 as usize].steps;
+            for id in marked.drain(..) {
+                self.landings[id as usize].steps = NONE;
+            }
+            if steps == NONE {
+                report.hit(broken, a, format!("toward {b:?}"));
+            } else {
+                total += steps;
+                report.count(segments);
+            }
+        }
+        total
+    }
+
+    // A route around a dip can be perfectly walkable. Also test the
+    // pavement itself on level sections through the original defects.
+    fn pavement(&self, report: &mut Report) {
+        for (name, [x, y, z], [dx, dz], len) in [
+            ("Rodney Court", [-29, 60, 853], [1, 1], 33),
+            ("South Park approach", [-650, 61, 1351], [0, 1], 25),
+            ("South Park lanes", [-660, 61, 1365], [1, 0], 20),
+            ("North Shore", [458, 61, 687], [1, 0], 15),
+            ("John Nolen bend", [629, 61, 575], [1, 0], 23),
+            ("East Dayton", [628, 73, -409], [1, 0], 20),
+            ("North Hamilton", [769, 69, -537], [0, 1], 21),
+            ("Brooks skywalk approach", [-762, 61, 660], [0, 1], 13),
+            ("Gilman drive", [-57, 69, -281], [1, 0], 12),
+            ("Chadbourne", [-1683, 69, 396], [0, 1], 21),
+            ("South Brooks", [-762, 67, 803], [0, 1], 23),
+            ("East Mifflin apron", [1236, 61, -770], [-1, 0], 20),
+            ("West Johnson", [212, 67, -150], [-1, 1], 15),
+            ("West Gorham", [-32, 63, -79], [1, 1], 11),
+            ("Hawthorne Court", [-262, 63, -176], [0, 1], 5),
+            ("Monroe walk", [-1412, 64, 357], [1, 0], 12),
+            ("Chamberlin apron", [-932, 77, -197], [1, 0], 7),
+        ] {
+            for i in 0..len {
+                let p = [x + i * dx, y, z + i * dz];
+                if let Some((_, id)) = self.locate(p)
+                    && self.landings[id as usize].steps != NONE
+                {
+                    report.count("level pavement samples");
+                } else {
+                    report.hit("check street level", p, name);
+                }
+            }
+        }
+    }
+
+    // The awning leaves just enough room to climb straight from the street
+    // to the door. Both ends can still be reached around a missing half-step.
+    fn doorway(&self, report: &mut Report) {
+        let mut previous: Option<Surface> = None;
+        for (z, feet) in [(731, 62 * 16), (732, 62 * 16 + 8), (733, 63 * 16)] {
+            let Some(step) = self
+                .locate_feet(-1256, feet, z)
+                .map(|(_, id)| &self.landings[id as usize])
+                .filter(|step| {
+                    step.steps != NONE
+                        && step.height.along(Axis::Z)
+                        && previous.is_none_or(|p| p.connects(step.height, true))
+                })
+            else {
+                report.hit(
+                    "broken doorway approach",
+                    [-1256, i32::from(feet / 16), z],
+                    format_args!("expected reachable feet at y={}", f32::from(feet) / 16.0),
+                );
+                return;
+            };
+            previous = Some(step.height);
+        }
+        report.count("doorway approaches");
+    }
+
+    pub(super) fn verify(mut self, report: &mut Report) {
+        let Some(start) = self.locate(START) else {
+            report.hit("missing arrival pavement", START, "check the spawn");
+            return;
+        };
+        let total = self.route(
+            report,
+            BEDFORD,
+            [
+                "missing Bedford landing",
+                "broken Bedford connection",
+                "Bedford segments",
+            ],
+        );
+        println!(
+            "West Washington to the boathouse via South Bedford, {total} steps on connected segments"
+        );
+        let total = self.route(
+            report,
+            KING_WILSON,
+            [
+                "missing King/Wilson landing",
+                "broken King/Wilson connection",
+                "King/Wilson segments",
+            ],
+        );
+        println!("Capitol Square to East Wilson via King, {total} steps on connected segments");
+        self.flood(start, |_| true, |_| {});
+        self.pavement(report);
+        self.doorway(report);
+        // Optional camera support for scripts/review/survey.py. Write one
+        // low, level, reachable landing per column, in sixteenths of a block.
+        if let Some(path) = std::env::var_os("MADISON_WALK_GRID") {
+            use std::io::{BufWriter, Write};
+            let mut grid = BufWriter::new(std::fs::File::create_new(path).unwrap());
+            for value in [self.x0, self.z0, self.stride as i32] {
+                grid.write_all(&value.to_le_bytes()).unwrap();
+            }
+            for &first in &self.first {
+                let mut id = first;
+                let mut feet = 0u16;
+                while id != NONE {
+                    let landing = &self.landings[id as usize];
+                    if landing.steps != NONE && landing.height.uphill.is_none() {
+                        feet = landing.height.feet;
+                    }
+                    id = landing.next;
+                }
+                grid.write_all(&feet.to_le_bytes()).unwrap();
+            }
+            grid.flush().unwrap();
         }
         for &(name, pos) in WALKS {
             match self
@@ -344,6 +669,16 @@ impl Walks {
 #[cfg(test)]
 mod tests {
     use super::{Block::*, *};
+    #[test]
+    fn walk_corridor_follows_the_diagonal_and_stops_at_the_ends() {
+        let a = [10, 64, 12];
+        let b = [40, 60, 52];
+        assert!(near_walk(a, b, 25, 32));
+        assert!(near_walk(b, a, 26, 31));
+        assert!(!near_walk(a, b, 30, 27));
+        assert!(near_walk(a, b, 10, 9));
+        assert!(!near_walk(b, a, 10, 8));
+    }
     #[test]
     fn door_swing_blocks_sideways_travel() {
         let door = OpenDoor(Axis::Z);
@@ -371,6 +706,25 @@ mod tests {
                 && c.connects(b, false)
         );
         assert!(!a.connects(c, true) && !c.connects(a, false));
+    }
+    #[test]
+    fn reachable_door_still_needs_a_direct_half_step() {
+        let mut walk = Walks::new([-79, 45, -79, 45]);
+        for (z, y, base) in [(731, 61, Full), (732, 62, Half), (733, 62, Full)] {
+            let cell = walk.index(-1256, z);
+            walk.first[cell] = walk.landings.len() as u32;
+            walk.landings.push(Landing {
+                height: Surface::at(y, base, [Air; 3]).unwrap(),
+                next: NONE,
+                steps: 1,
+            });
+        }
+        let mut report = Report::default();
+        walk.doorway(&mut report);
+        assert_eq!(report.counts["doorway approaches"], 1);
+        walk.landings[1].height = walk.landings[0].height;
+        walk.doorway(&mut report);
+        assert_eq!(report.issues["broken doorway approach"].0, 1);
     }
     #[test]
     fn climb_a_flight_only_in_the_supported_orientation() {

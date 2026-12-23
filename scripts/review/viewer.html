@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Madison · Before and after</title>
+<style>
+* { box-sizing:border-box }
+body { color:#fff8ec; background:#11191e; margin:0; font:16px system-ui,sans-serif }
+main { width:min(94%,1440px,calc((100svh - 185px)*16/9)); min-width:min(94%,760px); margin:auto }
+header,footer,nav { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+header,footer { justify-content:space-between; padding:18px 0 }
+h1 { font:500 clamp(23px,3.2vw,39px) Georgia,serif; margin:0 }
+small { color:#eec781; font:12px ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase }
+button, select { color:inherit; font:inherit; background:#202d34; padding:8px 12px; border:1px solid #435058; border-radius:5px; cursor:pointer }
+button:hover { border-color:#efba66 }
+figure { position:relative; margin:0; aspect-ratio:16/9; overflow:hidden; background:#0b1014; --split:36% }
+img,input { position:absolute; inset:0; height:100%; width:100%; margin:0 }
+#before { clip-path:inset(0 calc(100% - var(--split)) 0 0) }
+input { z-index:3; opacity:0; cursor:ew-resize; touch-action:pan-y }
+figure:focus-within { outline:2px solid #efba66 }
+i { position:absolute; top:0; bottom:0; left:var(--split); width:2px; background:white; box-shadow:0 0 6px #111 }
+i::after { content:'↔'; position:absolute; top:50%; left:1px; transform:translate(-50%,-50%); background:white; color:#161b1d; border-radius:50%; padding:6px 8px; font:600 18px system-ui }
+figure span { position:absolute; top:12px; padding:5px 9px; background:#101820df; border-radius:4px; font-size:13px }
+figure span:first-of-type { left:12px }
+figure span:last-of-type { right:12px }
+footer { color:#c5cdd0; font-size:14px }
+code { font:13px ui-monospace,monospace }
+@media(max-width:700px) { header,footer { padding:12px 0 } nav { gap:6px } select { max-width:47vw } }
+</style>
+<main>
+<header>
+  <div><small>Minecraft Madison &nbsp; / &nbsp; Java 26.3</small><h1>Before and after</h1></div>
+  <nav><button id="prev" aria-label="Previous view">←</button><select id="views" aria-label="Camera"></select><button id="next" aria-label="Next view">→</button></nav>
+</header>
+<figure>
+  <img id="after" alt="Updated build">
+  <img id="before" alt="Original build">
+  <i></i><span id="left">Before</span><span id="right">After</span>
+  <input id="split" type="range" aria-label="Before and after split" min="0" max="100" value="36">
+</figure>
+<footer><div>Drag the divider to compare. Use ← and → to change views.</div><code></code></footer>
+</main>
+<script>
+const shots = /*VIEWS*/[];
+const get = id => document.getElementById(id);
+const menu = get('views'), split = get('split');
+function title(name) {
+  return name.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, c => c.toUpperCase())
+    .replace(/^Childrens /, 'Children’s Museum · ');
+}
+shots.forEach(([name], i) => menu.add(new Option((i+1)+' / '+shots.length+'   ·   '+title(name), i)));
+function show(i) {
+  menu.selectedIndex = (i + shots.length) % shots.length;
+  const [name, [x, y, z, yaw, pitch, ticks], before, after] = shots[menu.selectedIndex];
+  get('before').src = before;
+  get('after').src = after;
+  document.title = title(name) + ' · Minecraft Madison';
+  get('before').alt = title(name) + ' before';
+  get('after').alt = title(name) + ' after';
+  document.querySelector('code').textContent = [x,y,z].join('  ') + '   ·   ' + ticks + ' ticks';
+  if (location.hash.slice(1) !== name) location.replace('#' + name);
+}
+menu.onchange = () => show(menu.selectedIndex);
+get('prev').onclick = () => show(menu.selectedIndex - 1);
+get('next').onclick = () => show(menu.selectedIndex + 1);
+split.oninput = () => {
+  split.parentNode.style.setProperty('--split', split.value + '%');
+  get('left').hidden = split.value < 10;
+  get('right').hidden = split.value > 90;
+};
+document.onkeydown = event => {
+  if (event.target === menu || event.target === split) return;
+  if (event.key === 'ArrowLeft') get('prev').click();
+  if (event.key === 'ArrowRight') get('next').click();
+};
+function selectedView() {
+  return Math.max(0, shots.findIndex(([name]) => name === location.hash.slice(1)));
+}
+window.onhashchange = () => {
+  if (selectedView() !== menu.selectedIndex) show(selectedView());
+};
+show(selectedView());
+</script>
+</html>

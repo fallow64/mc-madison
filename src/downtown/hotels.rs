@@ -62,6 +62,7 @@ pub fn detail(w: &mut World) {
         } else {
             (-0.742, 0.671, 0.671, 0.742)
         };
+        let mut decks = vec![];
         for z in rows {
             raster(&rings, z, &mut cuts);
             for pair in cuts.chunks_exact(2) {
@@ -81,11 +82,17 @@ pub fn detail(w: &mut World) {
                         } else {
                             dayton(u, d, h)
                         };
+                        if block == "light_gray_concrete"
+                            && matches!((park, h), (true, 8 | 11 | 30) | (false, 41))
+                        {
+                            decks.push(((x, z), y));
+                        }
                         w.set(x, y, z, block);
                     }
                 }
             }
         }
+        crate::buildings::roofscape::service(w, &decks, if park { (0, 1) } else { (1, 0) }, 2);
         // The fascia is set back within the parcel. Allow for half the
         // diagonal of a block between the lettering and the sawtooth face.
         let (name, size, color) = if park {

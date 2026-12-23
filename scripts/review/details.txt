@@ -1,0 +1,16 @@
+# Name                  X      eye-Y       Z    yaw pitch ticks
+childrens-lobby       745.5    76.62   -439.5    95  -12  8600
+childrens-gallery     746.5    83.62   -430.5    12    0  8600
+childrens-skybridge   734.5    87.62   -445      25   12  8600
+childrens-welcome     737.5    76.62   -431.5  -133   -8 12900
+childrens-roof        745.5    92.62   -442.3    23    3  8600
+childrens-diner       745.5    83.62   -435.5  -125    8  8600
+pinckney              733.2    77      -423.4  -139   -6 12900
+physics-foyer        -974.5    78.62   -137.5    90    4  8600
+geology-lobby       -1044      67.62    246.5   180    0  8600
+alley                -722      68.62    765     144    7 12900
+porch-garden         -950      65.62    804      27    3  8600
+mailbox               116.5    69.62   -221.5   -31    9  8600
+hydrant               894.5    73.62    127     -46   11  8600
+side-yard             133      74.62   -366     135    9  8600
+campus-stop         -1451      70.62    -98.3   -11   -8  8600

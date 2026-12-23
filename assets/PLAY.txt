@@ -10,13 +10,29 @@ Space twice        Toggle flight in Creative.
 North is up. Terrain ends in void. Select Major landmarks > Capitol Square
 to return to spawn. Keep the bundled data pack enabled.
 
+Start at blue hour, then try sunset at Memorial Union Terrace.
+Open Time of day in Madison Teleports to change the light.
+
+Follow King from Capitol Square to the Majestic marquee. Cross Doty at
+the red BREWPUB sign. At the bottom of the hill, turn right on East
+Wilson and look through the front windows of Tempest.
+
+For an evening walk, head southwest on West Washington to South Bedford.
+Turn left at the green trim of the hardware store. Walk past the patio
+and the radio station, cross the tracks and follow the park path along
+Monona Bay. At the boathouse, a light marks the door facing the path.
+
 Vanilla
-The citywide marker is approximate. Recover items with /function madison:book
-or /function madison:map.
+The citywide marker is approximate. Use /trigger madison.recover to
+recover a missing guide or map. Vanilla time controls change the world
+clock and require permission on servers.
 
 With the optional Madison plugin on Paper
 Use /atlas to open the teleport book, /atlas zoom to change scale,
 and /atlas book or /atlas map to recover items.
+Each visit starts at blue hour. Use /playertime sunset or choose a
+time in the book. Only your view changes. Right-click a Little Free
+Library shelf in Adventure mode to read its story.
 
 overview.png       Full map at one pixel per metre
 SOURCES.txt        Data sources and limitations

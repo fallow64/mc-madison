@@ -407,6 +407,57 @@ fn lobby(w: &mut World) {
             w.set(x, 72, -37, "red_nether_brick_stairs[facing=south]");
         }
     }
+    // Turn the two sides of the gallery mouth into small study lounges.
+    // Leave the seven-wide sightline through the drum open to Johnson.
+    for (x, face) in [(-633, "west"), (-621, "east")] {
+        for z in -40..=-36 {
+            w.set(
+                x,
+                68,
+                z,
+                if z == -40 || z == -36 {
+                    "stripped_dark_oak_wood"
+                } else if face == "west" {
+                    "mangrove_stairs[facing=west]"
+                } else {
+                    "mangrove_stairs[facing=east]"
+                },
+            );
+            if z == -40 || z == -36 {
+                w.set(x, 69, z, "potted_fern");
+            }
+        }
+        let table = if face == "west" { x + 2 } else { x - 2 };
+        w.set(table, 68, -38, "dark_oak_slab[type=top]");
+        w.set(table, 69, -38, "white_carpet");
+        for z in -34..=-25 {
+            let frame = matches!(z, -34 | -25 | -30);
+            post(
+                w,
+                x,
+                z,
+                68,
+                70,
+                if frame {
+                    "stripped_dark_oak_wood"
+                } else {
+                    "light_gray_stained_glass"
+                },
+            );
+            w.set(x, 71, z, if frame { LIGHT } else { "dark_oak_planks" });
+        }
+    }
+    for x in -631..=-623 {
+        w.set(x, 71, -38, "red_concrete");
+    }
+    w.inscription(
+        [-626.5, 71.21, -38.03],
+        [180., 0.],
+        [1.76, 2.25],
+        "GRAINGER HALL",
+        "#FFF7E5",
+        false,
+    );
     // Follow the corridors with recessed pools of warm light.
     for (x, z, a, b, n) in [
         (-721, -20, 1, 0, 22),

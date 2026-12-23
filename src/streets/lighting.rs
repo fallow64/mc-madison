@@ -1,5 +1,7 @@
 //! City of Madison luminaires and utility lights (UTM 16N). Run after
 //! architecture and signals, before planting. Heights are voxel estimates.
+mod walks;
+
 use crate::world::gis;
 use crate::{World, inside};
 
@@ -192,7 +194,7 @@ impl Light {
         Some((dir, height, reach))
     }
 
-    fn place(&self, w: &mut World, used: &mut Vec<(i32, i32)>) {
+    fn place(&self, w: &mut World, used: &mut Vec<(i32, i32)>, gap: i32) {
         let mut sites = Vec::new();
         for dx in -3..=3 {
             for dz in -3..=3 {
@@ -208,11 +210,6 @@ impl Light {
         }
         sites.sort_unstable();
         for (_, x, z) in sites {
-            let gap = if matches!(self.style, Acorn | State) {
-                8
-            } else {
-                11
-            };
             if used
                 .iter()
                 .any(|&(u, v)| (u - x).pow(2) + (v - z).pow(2) < gap * gap)
@@ -331,13 +328,19 @@ pub fn detail(w: &mut World) {
     let lights = inventory();
     let mut used = Vec::new();
     for light in &lights {
-        light.place(w, &mut used);
+        let gap = if matches!(light.style, Acorn | State) {
+            8
+        } else {
+            11
+        };
+        light.place(w, &mut used, gap);
     }
     eprintln!(
         "Lighting: {} posts from {} active records",
         used.len(),
         lights.len()
     );
+    walks::detail(w, &mut used);
 }
 
 #[cfg(test)]

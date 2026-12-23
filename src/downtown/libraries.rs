@@ -525,9 +525,11 @@ fn mifflin(w: &mut World, height: impl Fn(i32, i32) -> i32) {
         doors(w, cx - 1, 68, cz, "north");
     }
     w.inscription(
-        [489.9, 73.05, -123.0],
+        // Centre the line on the fascia west of the projecting bookmark.
+        // The diagonal advances in metre steps, so clear its outer corners.
+        [486.6, 73.18, -121.85],
         [138., 0.],
-        [4., 3.5],
+        [2.46, 2.52],
         "MADISON PUBLIC LIBRARY",
         "#FFFDF3",
         true,

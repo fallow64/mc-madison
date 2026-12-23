@@ -48,6 +48,7 @@ fn roof(x: i32, z: i32) -> i32 {
 }
 
 pub fn detail(w: &mut World) {
+    drop_off(w);
     let mut plan = BTreeSet::new();
     let mut cuts = Vec::new();
     for line in BufReader::new(std::fs::File::open("data/ways.jsonl").unwrap()).lines() {
@@ -238,5 +239,109 @@ pub fn detail(w: &mut World) {
     for x in -634..=-629 {
         w.set(x, 69, -133, "spruce_stairs[facing=south]");
         w.set(x, 69, -134, "lime_carpet");
+    }
+}
+
+// The drop-off follows the surveyed loop. Lift the margins, leaving
+// both mouths and the apron at the accessible unloading bay flush.
+fn drop_off(w: &mut World) {
+    for x in -660..=-634 {
+        for z in -176..=-150 {
+            if w.ground(x, z) != 68 || w.get(x, 69, z) != "air" {
+                continue;
+            }
+            let edge = |m: &str| SIDES.iter().any(|&(dx, dz)| w.get(x + dx, 68, z + dz) == m);
+            match w.get(x, 68, z) {
+                "grass_block" if (-653..=-643).contains(&x) && (-167..=-156).contains(&z) => {
+                    if edge("andesite") || edge("gray_concrete") {
+                        w.set(x, 69, z, "polished_andesite_slab");
+                    } else if !(-648..=-647).contains(&x) || !(-161..=-159).contains(&z) {
+                        let plant = match (x * 7 + z * 5).rem_euclid(13) {
+                            2 | 9 => "fern",
+                            3 | 5 => "short_grass",
+                            1 if x % 3 == 0 => "oxeye_daisy",
+                            _ => continue,
+                        };
+                        w.set(x, 69, z, plant);
+                    }
+                }
+                "andesite" if x > -641 && z < -169 => {
+                    if x % 4 == 0 || z % 4 == 0 {
+                        w.set(x, 68, z, "polished_andesite");
+                    }
+                }
+                "andesite"
+                    if edge("gray_concrete") && !(x < -653 && (-164..=-161).contains(&z)) =>
+                {
+                    if !(-653..=-642).contains(&x) || z > -155 {
+                        w.set(x, 69, z, "polished_andesite_slab");
+                    }
+                }
+                "smooth_stone"
+                    if edge("gray_concrete") && x < -654 && !(-164..=-161).contains(&z) =>
+                {
+                    w.set(x, 69, z, "smooth_stone_slab");
+                }
+                _ => {}
+            }
+        }
+    }
+    for (x, z) in [
+        (-648, -164),
+        (-647, -165),
+        (-649, -163),
+        (-646, -164),
+        (-649, -158),
+    ] {
+        w.set(x, 69, z, "azalea_leaves[persistent=true]");
+    }
+    // Low, stepped masonry with a lit residence name facing arriving
+    // traffic, and planting behind. Leave the open end of the lawn clear.
+    for x in -650..=-646 {
+        w.set(x, 69, -165, "smooth_sandstone");
+        w.set(
+            x,
+            70,
+            -165,
+            if x == -650 || x == -646 {
+                "cut_sandstone_slab"
+            } else {
+                "red_nether_bricks"
+            },
+        );
+        if x > -650 && x < -646 {
+            w.set(x, 71, -165, "smooth_sandstone_slab");
+            w.set(x, 69, -164, "azalea_leaves[persistent=true]");
+        }
+    }
+    w.inscription(
+        [-647.5, 70.25, -165.03],
+        [180., 0.],
+        [1.46, 1.8],
+        "CHADBOURNE",
+        "#FFF6E3",
+        false,
+    );
+    for x in [-650, -646] {
+        w.set(x, 68, -166, "ochre_froglight");
+        w.set(x, 69, -166, "waxed_weathered_copper_grate");
+    }
+    for z in [-167, -160, -157] {
+        w.set(-660, 69, z, "polished_blackstone_wall");
+    }
+    for h in 69..=71 {
+        w.set(-637, h, -165, "andesite_wall");
+    }
+    w.sign(
+        -638,
+        71,
+        -165,
+        "west",
+        ["CHADBOURNE", "Loading", "15 min", "No parking"],
+        "birch",
+        "black",
+    );
+    for (x, z) in [(-657, -163), (-640, -168), (-645, -152)] {
+        w.set(x, 68, z, "waxed_weathered_copper_grate");
     }
 }

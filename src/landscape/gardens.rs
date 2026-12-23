@@ -1,4 +1,8 @@
 //! Mapped public gardens and small residential borders.
+mod brittingham;
+pub(crate) mod detours;
+mod period;
+
 use crate::World;
 use std::collections::BTreeSet;
 
@@ -24,131 +28,6 @@ fn soil(w: &World, x: i32, z: i32) -> bool {
                 | "flowering_azalea_leaves[persistent=true]"
         )
         && w.get(x, y + 2, z) == "air"
-}
-
-// Madison Neighborhood Grant Program, 2008 restoration, p.44. The three
-// cast iron tiers fit inside the existing loop of pavers on Mansion Hill.
-fn fountain(w: &mut World) {
-    let y = w.ground(570, -643);
-    for x in 568i32..=572 {
-        for z in -645i32..=-641 {
-            let r = (x - 570).pow(2) + (z + 643).pow(2);
-            let height = match r {
-                0 => 4,
-                1 => 2,
-                2..=5 => 1,
-                _ => continue,
-            };
-            let g = w.ground(x, z);
-            if (g - y).abs() > 1
-                || !matches!(w.get(x, g, z), "smooth_stone" | "stone_bricks")
-                || (g + 1..=y + height).any(|h| w.get(x, h, z) != "air")
-            {
-                return;
-            }
-        }
-    }
-    for a in -2i32..=2 {
-        for b in -2i32..=2 {
-            let (x, z) = (570 + a, -643 + b);
-            let r = a * a + b * b;
-            if r > 5 {
-                continue;
-            }
-            w.set(x, y, z, "polished_blackstone_bricks");
-            w.set(
-                x,
-                y + 1,
-                z,
-                match r {
-                    0 => "polished_blackstone_wall",
-                    1 | 2 => "water",
-                    _ => "polished_blackstone",
-                },
-            );
-            if r == 1 {
-                w.set(x, y + 2, z, "polished_blackstone_slab[type=top]");
-            }
-        }
-    }
-    w.set(570, y + 2, -643, "chiseled_polished_blackstone");
-    w.set(570, y + 3, -643, "polished_blackstone_wall");
-    w.set(570, y + 4, -643, "water_cauldron[level=3]");
-}
-
-fn period(w: &mut World) {
-    fountain(w);
-    // Street-side ironwork. Leave the entrances at both ends open. Connect
-    // only actual horizontal neighbours, including the diagonal stair steps.
-    let mut fence = BTreeSet::new();
-    let line = |x| -623 - (9 * (x - 560)) / 10;
-    for x in 561..=581 {
-        for z in line(x)..=line(x - 1) {
-            if soil(w, x, z) {
-                fence.insert((x, w.ground(x, z) + 1, z));
-            }
-        }
-    }
-    for &(x, y, z) in &fence {
-        let join = |dx, dz| fence.contains(&(x + dx, y, z + dz));
-        let bars = format!(
-            "iron_bars[north={},east={},south={},west={}]",
-            join(0, -1),
-            join(1, 0),
-            join(0, 1),
-            join(-1, 0)
-        );
-        w.set(x, y, z, &bars);
-    }
-    for x in 552..=583 {
-        for z in -658..=-625 {
-            let g = w.ground(x, z);
-            let r = (x - 570) * (x - 570) + (z + 643) * (z + 643);
-            if r < 31
-                && matches!(w.get(x, g, z), "smooth_stone" | "stone_bricks")
-                && w.get(x, g + 1, z) == "air"
-            {
-                w.set(
-                    x,
-                    g,
-                    z,
-                    if r <= 9 {
-                        "polished_andesite"
-                    } else {
-                        "bricks"
-                    },
-                );
-            }
-            if !soil(w, x, z) || fence.contains(&(x, g + 1, z)) {
-                continue;
-            }
-            let d = line(x) - z;
-            let along = x + z + 76;
-            // Plant long ribbons along the fence and two shorter, curved
-            // borders following the turn of the circular walk.
-            let curved_border = along.abs() < 4 && (554..=565).contains(&x) && z <= -633;
-            if !((1..=4).contains(&d) || (31..=60).contains(&r) || curved_border) {
-                continue;
-            }
-            if x - z < 1188 || x - z > 1228 || x + z < -84 || d <= 0 {
-                continue;
-            }
-            let h = (x * 71 + z * 29 + x * z * 11).rem_euclid(17);
-            let plant = if d == 1 && h < 9 && w.get(x, g, z) == "grass_block" {
-                w.set(x, g + 2, z, "rose_bush[half=upper]");
-                "rose_bush[half=lower]"
-            } else if d == 1 || (r >= 51 && h < 5) {
-                "azalea"
-            } else if h < 3 {
-                "fern"
-            } else if h < 6 {
-                "oxeye_daisy"
-            } else {
-                ["poppy", "pink_tulip", "allium", "flowering_azalea"][((x - z) / 6 % 4) as usize]
-            };
-            w.set(x, g + 1, z, plant);
-        }
-    }
 }
 
 // UW Botany's garden plan (Garden Art, p.19) shows the kidney-shaped upper
@@ -434,9 +313,10 @@ fn residential(w: &mut World) {
 }
 
 pub fn detail(w: &mut World) {
-    period(w);
+    period::detail(w);
     botany(w);
     residential(w);
+    brittingham::detail(w);
 }
 
 #[cfg(test)]

@@ -288,9 +288,14 @@ fn paint(w: &mut World, points: Vec<Point>) -> usize {
     {
         return 0;
     }
+    mark(w, cells, &[(a / len, b / len), (-b / len, a / len)], true)
+}
+
+fn mark(w: &mut World, cells: Vec<Cell>, axes: &[(f64, f64)], occupied: bool) -> usize {
     let mut found = vec![];
-    scan(&cells, a / len, b / len, &mut found);
-    scan(&cells, -b / len, a / len, &mut found);
+    for &(a, b) in axes {
+        scan(&cells, a, b, &mut found);
+    }
     found.sort_by_key(|c| std::cmp::Reverse(c.score));
     let available: HashSet<Cell> = cells.iter().copied().collect();
     let mut free = available.clone();
@@ -325,12 +330,85 @@ fn paint(w: &mut World, points: Vec<Point>) -> usize {
             }
         }
         for (x, z) in stripes {
-            w.set(x, w.ground(x, z), z, "white_concrete")
+            w.set(
+                x,
+                w.ground(x, z),
+                z,
+                if occupied {
+                    "white_concrete"
+                } else {
+                    "light_gray_concrete"
+                },
+            )
         }
-        occupy(w, &c, &available);
+        if occupied {
+            occupy(w, &c, &available);
+        }
         count += c.lines.len();
     }
     count
+}
+
+/// Municipal surface polygons reach behind buildings even where there
+/// are no mapped parking aisles. Recover only dividers backed by repeated
+/// bright ridges in the orthophoto. Leave loading courts and alleys clear.
+pub(crate) fn resurface(w: &mut World, asphalt: Vec<usize>) {
+    use crate::{N, R};
+    const STRIDE: usize = 2 * R as usize;
+    let mut exposed = vec![false; N];
+    let old = w.id("gray_terracotta");
+    let paving = w.id("cyan_terracotta");
+    let slab = w.id("deepslate_brick_slab");
+    let joint = w.id("stone_slab");
+    let mut count = 0;
+    for &i in &asphalt {
+        let h = usize::from(w.ground[i]);
+        let col = &mut w.blocks[i];
+        if h == 0 || col[h] != old {
+            continue;
+        }
+        col[h] = paving;
+        if col[h + 1] == slab {
+            col[h + 1] = joint;
+        }
+        exposed[i] = col[h + 1..=h + 4] == [0; 4];
+        count += 1;
+    }
+    let mut dividers = 0;
+    let d = std::f64::consts::FRAC_1_SQRT_2;
+    for i in asphalt {
+        if !exposed[i] {
+            continue;
+        }
+        let mut cells = Vec::new();
+        let mut stack = vec![i];
+        exposed[i] = false;
+        let (mut minx, mut maxx, mut minz, mut maxz) = (R, -R, R, -R);
+        while let Some(j) = stack.pop() {
+            let (x, z) = ((j % STRIDE) as i32 - R, (j / STRIDE) as i32 - R);
+            cells.push((x, z));
+            minx = minx.min(x);
+            maxx = maxx.max(x);
+            minz = minz.min(z);
+            maxz = maxz.max(z);
+            for k in [j - 1, j + 1, j - STRIDE, j + STRIDE] {
+                if exposed[k] {
+                    exposed[k] = false;
+                    stack.push(k);
+                }
+            }
+        }
+        let area = ((maxx - minx + 1) * (maxz - minz + 1)) as usize;
+        if cells.len() < 125
+            || cells.len() * 4 < area
+            || area > 16000
+            || ortho::rgb(cells[0].0, cells[0].1).is_none()
+        {
+            continue;
+        }
+        dividers += mark(w, cells, &[(1., 0.), (0., 1.), (d, d), (-d, d)], false);
+    }
+    eprintln!("Municipal lots and alleys: {count} exposed cells, {dividers} additional dividers");
 }
 
 pub fn detail(w: &mut World) {

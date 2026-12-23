@@ -173,6 +173,32 @@ const PROFILE: &[(i32, f64, f64)] = &[
     (1487, 619., 0.6),
 ];
 
+fn deck_height(z: i32) -> i32 {
+    match z {
+        695..=762 | 798..=905 => 61,
+        1326..=1400 | 1466.. => 59,
+        _ => 60,
+    }
+}
+
+// The surveyed construction lanes leave a strip of asphalt outside
+// the south deck. Give both surfaces the same elevation where they meet.
+pub(super) fn south_approach(mut sample: impl FnMut(i32, i32, u8)) {
+    for pair in PROFILE.windows(2) {
+        let [(z0, x0, _), (z1, x1, _)] = [pair[0], pair[1]];
+        if z0 < 1285 {
+            continue;
+        }
+        for z in z0..z1 {
+            let t = f64::from(z - z0) / f64::from(z1 - z0);
+            let cx = (x0 + t * (x1 - x0)).round() as i32;
+            for x in cx - 17..=cx + 14 {
+                sample(x, z, deck_height(z) as u8);
+            }
+        }
+    }
+}
+
 fn causeway(w: &mut World) {
     let mut distance = 0.;
     let mut next_light = 32.;
@@ -187,11 +213,10 @@ fn causeway(w: &mut World) {
             let gap = g0 + t * (g1 - g0);
             // One common grade across each cross section. Suppress cars,
             // parapets and water returns from the elevation samples.
-            let y = match z {
-                695..=762 | 798..=905 => 61,
-                1326..=1400 | 1466.. => 59,
-                _ => 60,
-            };
+            let y = deck_height(z);
+            // This deck can sit above the terrain grid. Carry each
+            // half-rise over the full width, including both paint colors.
+            let ramp = deck_height(z - 4) > y || deck_height(z + 4) > y;
             let third = ((1076 - z) as f64 / 70.).clamp(0., 1.);
             for x in center as i32 - 21..=center as i32 + 21 {
                 let v = (x as f64 - center) / scale;
@@ -233,6 +258,18 @@ fn causeway(w: &mut World) {
                             }
                         }
                     }
+                    // At the ends of the two high spans a narrow asphalt
+                    // shoulder continues beside the deck. It lies outside
+                    // the bridge profile and below the stone edge.
+                    if edge > -2.5
+                        && y == 61
+                        && span.is_none()
+                        && w.get(x, y - 1, z) == "gray_concrete"
+                        && w.get(x, y, z) == "air"
+                        && w.get(x, y + 1, z) == "air"
+                    {
+                        w.set(x, y, z, "gray_concrete_slab");
+                    }
                     continue;
                 }
                 let bridge = span.is_some();
@@ -248,11 +285,11 @@ fn causeway(w: &mut World) {
                         "grass_block"
                     }
                 } else if offset < 1. {
-                    "yellow_concrete"
+                    "yellow_terracotta"
                 } else if edge < 1. {
                     "polished_andesite"
-                } else if edge < 2. || stripe && dash {
-                    "white_concrete"
+                } else if stripe && dash {
+                    "light_gray_concrete"
                 } else {
                     "gray_concrete"
                 };
@@ -297,6 +334,14 @@ fn causeway(w: &mut World) {
                     rails.insert((x, y + 2, z));
                 } else if median && (gap < 1. || offset > -0.8) {
                     w.set(x, y + 1, z, "smooth_stone_slab");
+                } else if ramp && !median {
+                    let slab = match surface {
+                        "yellow_terracotta" => "smooth_red_sandstone_slab",
+                        "polished_andesite" => "polished_andesite_slab",
+                        "light_gray_concrete" => "light_gray_concrete_slab",
+                        _ => "gray_concrete_slab",
+                    };
+                    w.set(x, y + 1, z, slab);
                 }
             }
             // Twin luminaires on the median. On the open spans use the

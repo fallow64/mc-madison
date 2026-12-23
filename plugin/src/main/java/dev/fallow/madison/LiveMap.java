@@ -8,6 +8,7 @@ import org.bukkit.map.*;
 final class LiveMap extends MapRenderer {
     static final class Session {
         int step = Atlas.FIRST_STEP;
+        int time = TimeOfDay.BLUE_HOUR.ticks;
         int lastUse = -10;
         Atlas.Frame last;
         boolean traveling;

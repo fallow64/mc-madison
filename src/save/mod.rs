@@ -13,9 +13,71 @@ use std::{
 };
 
 const VERSION: i32 = 5023;
-// Bright afternoon sun from the west catches the downtown street fronts.
-const AFTERNOON: i64 = 8_600;
+// Dusk over the Square. The teleport book can set the clock back to afternoon.
+const BLUE_HOUR: i64 = 12_900;
 mod navigation;
+pub(crate) use navigation::arrivals;
+pub(crate) struct Shelf {
+    pub block: String,
+    pub items: [ShelfItem; 3],
+}
+pub(crate) enum ShelfItem {
+    Plain(String),
+    WrittenBook {
+        title: &'static str,
+        pages: [&'static str; 2],
+    },
+}
+impl ShelfItem {
+    fn write(&self, n: &mut Nbt) {
+        let id = match self {
+            Self::Plain(id) => id.as_str(),
+            Self::WrittenBook { .. } => "written_book",
+        };
+        n.string("id", &format!("minecraft:{id}"));
+        n.int("count", 1);
+        if let Self::WrittenBook { title, pages } = self {
+            n.compound("components");
+            n.compound("minecraft:written_book_content");
+            n.string("title", title);
+            n.string("author", "Madison");
+            n.byte("resolved", 1);
+            n.list("pages", 8, pages.len());
+            for page in pages {
+                n.utf(page);
+            }
+            n.end();
+            n.end();
+        }
+    }
+}
+#[derive(Default)]
+struct BlockEntities<'a> {
+    signs: Vec<&'a Sign>,
+    shelves: Vec<([i32; 3], &'a Shelf)>,
+}
+impl BlockEntities<'_> {
+    fn write(&self, n: &mut Nbt) {
+        n.list("block_entities", 10, self.signs.len() + self.shelves.len());
+        for sign in &self.signs {
+            sign.write(n);
+        }
+        for &(pos, shelf) in &self.shelves {
+            for (field, value) in ["x", "y", "z"].into_iter().zip(pos) {
+                n.int(field, value);
+            }
+            n.string("id", "minecraft:shelf");
+            n.byte("align_items_to_bottom", 1);
+            n.list("Items", 10, shelf.items.len());
+            for (slot, item) in shelf.items.iter().enumerate() {
+                n.byte("Slot", slot as u8);
+                item.write(n);
+                n.end();
+            }
+            n.end();
+        }
+    }
+}
 pub struct Sign {
     pub pos: [i32; 3],
     pub block: String,
@@ -163,7 +225,7 @@ fn level(spawn: [i32; 3], now: i64) -> Vec<u8> {
     n.byte("locked", 0);
     n.byte("hardcore", 0);
     n.end();
-    n.long("Time", AFTERNOON);
+    n.long("Time", BLUE_HOUR);
     n.compound("spawn");
     n.string("dimension", "minecraft:overworld");
     n.tag(11, "pos");
@@ -208,7 +270,7 @@ fn settings(dir: &Path) {
     let mut n = data();
     n.compound("minecraft:overworld");
     n.byte("paused", 0);
-    n.long("total_ticks", AFTERNOON);
+    n.long("total_ticks", BLUE_HOUR);
     n.end();
     fs::write(root.join("world_clocks.dat"), compressed(n)).unwrap();
     let mut n = data();
@@ -347,7 +409,7 @@ fn encode(
     z: i32,
     blocks: &[u16],
     states: &[Vec<u8>],
-    signs: &[&Sign],
+    entities: &BlockEntities,
     biome: &str,
 ) -> Vec<u8> {
     assert_eq!(blocks.len(), 192 * 256);
@@ -358,7 +420,7 @@ fn encode(
     n.int("zPos", z);
     n.int("yPos", -4);
     n.string("Status", "minecraft:full");
-    n.long("LastUpdate", AFTERNOON);
+    n.long("LastUpdate", BLUE_HOUR);
     n.long("InhabitedTime", 0);
     n.compound("structures");
     n.compound("starts");
@@ -366,10 +428,7 @@ fn encode(
     n.compound("References");
     n.end();
     n.end();
-    n.list("block_entities", 10, signs.len());
-    for s in signs {
-        s.write(&mut n);
-    }
+    entities.write(&mut n);
     for k in ["block_ticks", "fluid_ticks"] {
         n.list(k, 10, 0)
     }
@@ -391,14 +450,32 @@ fn encode(
 pub fn save(dir: &str, spawn: [i32; 3], world: &crate::World) {
     navigation::install(dir, world);
     let palette = &world.palette;
-    let mut entities = std::collections::HashMap::<(i32, i32), Vec<&Sign>>::new();
+    let mut entities = std::collections::HashMap::<(i32, i32), BlockEntities>::new();
     for sign in world.signs.values() {
         let [x, y, z] = sign.pos;
         if world.get(x, y, z) == sign.block {
-            entities.entry((x >> 4, z >> 4)).or_default().push(sign);
+            entities
+                .entry((x >> 4, z >> 4))
+                .or_default()
+                .signs
+                .push(sign);
         }
     }
-    eprintln!("{} signs", entities.values().map(Vec::len).sum::<usize>());
+    eprintln!(
+        "{} signs",
+        entities.values().map(|e| e.signs.len()).sum::<usize>()
+    );
+    for (&pos, shelf) in &world.shelves {
+        let [x, y, z] = pos;
+        if world.get(x, y, z) == shelf.block {
+            entities
+                .entry((x >> 4, z >> 4))
+                .or_default()
+                .shelves
+                .push((pos, shelf));
+        }
+    }
+    let empty = BlockEntities::default();
     assert_eq!(palette[0], "air");
     assert!(palette.len() <= 65536);
     let states: Vec<_> = palette.iter().map(|s| state(s)).collect();
@@ -439,7 +516,7 @@ pub fn save(dir: &str, spawn: [i32; 3], world: &crate::World) {
                     z,
                     &blocks,
                     &states,
-                    entities.get(&(x, z)).map_or(&[], Vec::as_slice),
+                    entities.get(&(x, z)).unwrap_or(&empty),
                     biome,
                 );
                 put_chunk(&mut file, i, now, bytes);
@@ -580,5 +657,68 @@ fn write_entities(dir: &Path, w: &crate::World, now: i64) {
     }
     for ((rx, rz), file) in files {
         fs::write(dir.join(format!("r.{rx}.{rz}.mca")), file).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shelf_exports_three_ordered_vanilla_item_stacks() {
+        let shelf = Shelf {
+            block: "spruce_shelf".into(),
+            items: ["bread", "honey_bottle", "book"].map(|id| ShelfItem::Plain(id.into())),
+        };
+        let mut entities = BlockEntities::default();
+        entities.shelves.push(([194, 69, -225], &shelf));
+        let mut actual = Nbt::default();
+        entities.write(&mut actual);
+
+        let mut expected = Nbt::default();
+        expected.list("block_entities", 10, 1);
+        expected.int("x", 194);
+        expected.int("y", 69);
+        expected.int("z", -225);
+        expected.string("id", "minecraft:shelf");
+        expected.byte("align_items_to_bottom", 1);
+        expected.list("Items", 10, 3);
+        for (slot, id) in [
+            (0, "minecraft:bread"),
+            (1, "minecraft:honey_bottle"),
+            (2, "minecraft:book"),
+        ] {
+            expected.byte("Slot", slot);
+            expected.string("id", id);
+            expected.int("count", 1);
+            expected.end();
+        }
+        expected.end();
+        assert_eq!(actual.0, expected.0);
+    }
+
+    #[test]
+    fn written_book_exports_two_plain_text_pages() {
+        let mut actual = Nbt::default();
+        ShelfItem::WrittenBook {
+            title: "A Walk",
+            pages: ["Up the hill.\n", "Down to the lake."],
+        }
+        .write(&mut actual);
+
+        let mut expected = Nbt::default();
+        expected.string("id", "minecraft:written_book");
+        expected.int("count", 1);
+        expected.compound("components");
+        expected.compound("minecraft:written_book_content");
+        expected.string("title", "A Walk");
+        expected.string("author", "Madison");
+        expected.byte("resolved", 1);
+        expected.list("pages", 8, 2);
+        expected.utf("Up the hill.\n");
+        expected.utf("Down to the lake.");
+        expected.end();
+        expected.end();
+        assert_eq!(actual.0, expected.0);
     }
 }

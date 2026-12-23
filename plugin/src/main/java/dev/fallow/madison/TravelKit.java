@@ -61,6 +61,15 @@ final class TravelKit {
             }
             pages.add(page.append(text("\n< Contents", red).clickEvent(changePage(1))).build());
         }
+        contents.append(text("\n> Time of day", teal).clickEvent(changePage(pages.size() + 2)));
+        var page = Component.text().append(text("Time of day\n", ink, BOLD))
+                .append(text("Only you see\nthis change.\n", red));
+        for (var preset : TimeOfDay.values()) {
+            page.append(text("\n> " + preset.label + "\n", teal)
+                    .clickEvent(runCommand("/playertime " + preset.ticks))
+                    .hoverEvent(text("Try " + preset.view, AQUA)));
+        }
+        pages.add(page.append(text("\n< Contents", teal).clickEvent(changePage(1))).build());
         pages.addFirst(contents.build());
         return pages;
     }
@@ -70,10 +79,17 @@ final class TravelKit {
     }
 
     void giveBook(PlayerInventory inv) {
-        for (ItemStack stack : inv.getContents()) {
+        boolean found = false;
+        ItemStack[] contents = inv.getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            ItemStack stack = contents[slot];
             if (stack != null && stack.getType() == Material.WRITTEN_BOOK
-                    && stack.getPersistentDataContainer().has(bookKey)) return;
+                    && stack.getPersistentDataContainer().has(bookKey)) {
+                found = true;
+                if (!stack.isSimilar(book)) inv.setItem(slot, book.asQuantity(stack.getAmount()));
+            }
         }
+        if (found) return;
         if (empty(inv.getItem(8))) inv.setItem(8, book.clone());
         else if (!inv.addItem(book.clone()).isEmpty()) inv.getHolder().sendMessage("Free a slot and use /atlas book.");
     }

@@ -1,5 +1,6 @@
 //! Summer piers. roads.rs rasterizes OSM lines and polygons together with
 //! bridges, so use those exact boards, including intersections and gangways.
+mod brittingham;
 use crate::World;
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader};
@@ -617,4 +618,5 @@ fn boathouses(w: &mut World) {
             );
         }
     }
+    brittingham::evening(w);
 }

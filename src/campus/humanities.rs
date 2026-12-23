@@ -1,5 +1,8 @@
 //! George L. Mosse Humanities, 455 N Park. OSM layer 2 walks and layer 0
 //! passage, Dane 304771 returns, WROC 2024 and UW Badger Talks (April 2021).
+mod bridge;
+mod elevations;
+
 use crate::{World, buildings::raster};
 use std::{
     collections::BTreeMap,
@@ -92,8 +95,7 @@ pub fn detail(w: &mut World) {
         }
         let along = if d >= 23 { v } else { u };
         let rib = along.rem_euclid(7) <= 1;
-        let pier = (d == 14 && matches!(v, -3 | 6 | 14))
-            || d == 23 && v.rem_euclid(7) == 0 && !matches!(v,-50..=-43|7..=13|69..=74);
+        let pier = d == 14 && matches!(v, -3 | 6 | 14);
         let lamp = u.rem_euclid(6) == 2 && v.rem_euclid(6) == 2;
         // Stairs are inside the footprint. Leave three clear blocks beneath
         // the upper deck where the northern sidewalk passes below it.
@@ -203,6 +205,39 @@ pub fn detail(w: &mut World) {
                 "air"
             };
             w.set(x, y, z, block);
+        }
+        // Work inward from each rasterised edge. The building is oblique
+        // to the block grid, so neither arcade has a fixed x coordinate.
+        if d >= 17 {
+            let depth = (0..10)
+                .take_while(|i| height(x + u.signum() * (i + 1), z) > 0)
+                .count();
+            elevations::side(w, x, z, u, v, depth as i32, top);
+        }
+    }
+    court(w);
+    bridge::detail(w);
+}
+
+// A broad stair descends from the through path to the original garden
+// walks. Keep the lawn, the diagonal paths and both glazed returns.
+fn court(w: &mut World) {
+    for x in -546..=-535 {
+        for z in -187..=-185 {
+            let top = 63 + z + 187;
+            for y in 63..=top {
+                let b = if matches!(x, -546 | -535) {
+                    TRIM
+                } else if y == top {
+                    "polished_andesite_stairs[facing=south]"
+                } else {
+                    CAST
+                };
+                w.set(x, y, z, b);
+            }
+            if matches!(x, -546 | -535) {
+                w.set(x, top + 1, z, "smooth_stone_slab");
+            }
         }
     }
 }

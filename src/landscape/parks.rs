@@ -2,6 +2,10 @@
 //! Coordinates are metre offsets in the same UTM grid as the roads and trees.
 use crate::World;
 
+mod basketball;
+pub(crate) mod neighborhood;
+mod peace;
+
 const WHITE: &str = "white_concrete";
 const POLE: &str = "andesite_wall";
 const MESH: &str = "iron_bars[north=true,east=true,south=true,west=true]";
@@ -492,6 +496,8 @@ fn fields(w: &mut World) {
 }
 
 pub fn detail(w: &mut World) {
+    peace::detail(w);
+    basketball::detail(w);
     for (x, z, a, b, small) in [
         (669.3, -852., 19., -17., false),
         (682.1, -837.7, 19., -17., false),

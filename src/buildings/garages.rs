@@ -400,14 +400,14 @@ impl Site {
         let (nx, nz) = (c * a as f64 - s * b as f64, s * a as f64 + c * b as f64);
         w.inscription(
             [
-                x as f64 + 0.5 + nx * 1.55,
-                y as f64 + 4.12,
-                z as f64 + 0.5 + nz * 1.55,
+                x as f64 + 0.5 + nx * 1.91,
+                y as f64 + 4.28,
+                z as f64 + 0.5 + nz * 1.91,
             ],
             [(-nx).atan2(nz).to_degrees() as f32, 0.],
-            [2.15, 3.1],
-            &format!("P   {}", self.title),
-            "#FFFFFF",
+            [1.12, 1.46],
+            &format!("P  ·  {}", self.title),
+            "#EFF4EF",
             false,
         );
     }

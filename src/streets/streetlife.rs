@@ -173,18 +173,51 @@ fn stop_lines(t: &Value) -> [String; 4] {
     lines
 }
 
-fn stop_sign(w: &mut World, p: Site, t: &Value) {
+// Use a street-facing route plate and, at shelters, a cross-street
+// insert inside the waiting bay. Both are ordinary Minecraft signs.
+fn stop_sign(w: &mut World, p: Site, t: &Value, shelter: Option<i32>) {
     let lines = stop_lines(t);
-    let q = p.offset(0, 1);
+    let street = p.offset(0, 1);
+    p.put(w, 1, "polished_blackstone_wall");
+    p.put(w, 2, "nether_brick_fence");
+    p.put(w, 3, "blue_concrete");
     w.sign(
-        q.x,
-        q.ground(w) + 3,
-        q.z,
+        street.x,
+        p.ground(w) + 3,
+        street.z,
         FACE[p.dir],
         lines.each_ref().map(String::as_str),
         "dark_oak",
         "white",
     );
+    let name = t["name"].as_str().unwrap_or_default();
+    if let Some(width) = shelter {
+        let end = p.offset(width - 1, 0);
+        let label = name.split(" (").next().unwrap_or_default();
+        if let Some((street, cross)) = label.split_once(" & ").or_else(|| label.split_once(" at "))
+        {
+            w.sign(
+                end.x,
+                p.ground(w) + 2,
+                end.z,
+                FACE[p.dir],
+                ["", street, cross, ""],
+                "dark_oak",
+                "white",
+            );
+        }
+    }
+    if std::env::var_os("MADISON_PROBES").is_some() {
+        eprintln!(
+            "METRO_STOP {} {} {} {} width={} {}",
+            p.x,
+            p.ground(w) + 1,
+            p.z,
+            FACE[p.dir],
+            shelter.unwrap_or(0),
+            name
+        );
+    }
 }
 
 fn street_item(w: &mut World, origin: Site, kind: &str, t: &Value) -> bool {
@@ -227,10 +260,14 @@ fn street_item(w: &mut World, origin: Site, kind: &str, t: &Value) -> bool {
                     {
                         continue;
                     }
-                    // The sign projects one block toward the street. Keep a
-                    // waiting passenger's space clear of the bus beyond it.
-                    if stop && !p.offset(0, 2).open(w, y) {
-                        continue;
+                    // Keep a waiting passenger's space clear of the bus.
+                    if stop {
+                        let rear = p.offset(0, -1);
+                        if !p.offset(0, 2).open(w, y)
+                            || (1..=3).any(|h| w.get(rear.x, y + h, rear.z).contains("_wall_sign["))
+                        {
+                            continue;
+                        }
                     }
                     let verge = matches!(
                         p.floor(w),
@@ -252,13 +289,27 @@ fn street_item(w: &mut World, origin: Site, kind: &str, t: &Value) -> bool {
         if stop {
             if covered {
                 for i in 0..width {
+                    // Grade a continuous pad under the seat and standing bay.
+                    for j in -1..=1 {
+                        let q = p.offset(i, j);
+                        if matches!(
+                            q.floor(w),
+                            "grass_block" | "moss_block" | "stone" | "gravel"
+                        ) {
+                            q.put(w, 0, "smooth_stone");
+                        }
+                    }
                     let back = p.offset(i, -1);
                     for h in 1..=3 {
                         back.put(
                             w,
                             h,
                             if i == 0 || i == width - 1 {
-                                "polished_deepslate"
+                                if t["lit"] == "yes" && i == width - 1 && h == 3 {
+                                    "pearlescent_froglight"
+                                } else {
+                                    "polished_deepslate"
+                                }
                             } else {
                                 "light_blue_stained_glass"
                             },
@@ -285,10 +336,7 @@ fn street_item(w: &mut World, origin: Site, kind: &str, t: &Value) -> bool {
                     seat(w, p.offset(i, 0), "spruce");
                 }
             }
-            p.put(w, 1, "polished_blackstone_wall");
-            p.put(w, 2, "polished_blackstone_wall");
-            p.put(w, 3, "blue_concrete");
-            stop_sign(w, p, t);
+            stop_sign(w, p, t, covered.then_some(width));
         } else if rack {
             // A pair of linked steel hoops.
             for i in 0..2 {
@@ -403,6 +451,7 @@ fn parking(w: &mut World, points: &[[f64; 2]]) -> usize {
 pub fn detail(w: &mut World) {
     let mut items = Vec::new();
     let mut stops = Vec::new();
+    let mut coach = None;
     let mut cars = 0;
     let ways = std::fs::read_to_string("data/ways.jsonl").unwrap();
     for line in ways.lines().filter(|l| {
@@ -431,6 +480,11 @@ pub fn detail(w: &mut World) {
         let p = Site { x, z, dir: 0 };
         if t["highway"] == "bus_stop" && t["network"] == "Madison Metro Transit" {
             stops.push((p, t))
+        } else if t["amenity"] == "bus_station"
+            && t["coach"] == "yes"
+            && t["name"] == "UW-Madison Intercity Bus"
+        {
+            coach = Some(Site { dir: 2, ..p });
         } else if matches!(
             t["amenity"].as_str(),
             Some("bench" | "bicycle_parking" | "waste_basket")
@@ -440,6 +494,10 @@ pub fn detail(w: &mut World) {
     }
     // Try one stop per corridor first, then use alternate corridors if
     // terrain or other structures leave too little level asphalt.
+    let coaches = usize::from(coach.is_some_and(|p| {
+        intercity(w, p);
+        bus(w, p.offset(0, 5), "CHICAGO", true)
+    }));
     let mut buses = 0;
     for (street, dir, display) in [
         ("University", 3, "UNIVERSITY"),
@@ -456,16 +514,21 @@ pub fn detail(w: &mut World) {
         ("Langdon", 1, "LANGDON"),
         ("Regent", 1, "REGENT"),
         ("S Park", 2, "S PARK"),
+        ("Observatory", 3, "OBSERVATORY"),
+        ("N Park", 0, "N PARK"),
+        ("Breese", 2, "BREESE"),
+        ("N Randall", 0, "N RANDALL"),
+        ("Linden", 3, "LINDEN"),
     ] {
         let suffix = ["(NB)", "(EB)", "(SB)", "(WB)"][dir];
         if stops.iter().any(|(p, t)| {
             let name = t["name"].as_str().unwrap_or("");
             name.starts_with(street)
                 && name.ends_with(suffix)
-                && bus(w, Site { dir, ..*p }, display)
+                && bus(w, Site { dir, ..*p }, display, false)
         }) {
             buses += 1;
-            if buses == 7 {
+            if buses == 11 {
                 break;
             }
         }
@@ -480,7 +543,7 @@ pub fn detail(w: &mut World) {
         .filter(|(p, t)| street_item(w, *p, t["amenity"].as_str().unwrap(), t))
         .count();
     eprintln!(
-        "Street details: {signs} stops, {buses} buses, {cars} parked cars, {arterial} arterial cars, {placed} street furnishings"
+        "Street details: {signs} stops, {buses} buses, {coaches} coaches, {cars} parked cars, {arterial} arterial cars, {placed} street furnishings"
     );
 }
 
@@ -580,9 +643,71 @@ fn traffic(w: &mut World) -> usize {
     count
 }
 
+// Two waiting bays on N Lake, split around the existing shade tree.
+// The two easternmost rows of pavement remain clear all the way to the curb.
+fn intercity(w: &mut World, p: Site) {
+    let y = p.ground(w);
+    for (start, title) in [(-8, "INTERCITY BUS"), (2, "250 N LAKE ST")] {
+        for j in 0..8 {
+            let z = p.z + start + j;
+            for dx in -1..=1 {
+                let x = p.x + dx;
+                w.set(x, y, z, "smooth_stone");
+                for h in 1..=4 {
+                    w.set(x, y + h, z, "air");
+                }
+                let roof = match (dx, j) {
+                    (1, 1..=6) => "black_concrete",
+                    (0, 2 | 5) => "ochre_froglight",
+                    (0, 1..=6) => "stripped_oak_log[axis=z]",
+                    _ => "polished_blackstone_slab",
+                };
+                w.set(x, y + 4, z, roof);
+                if dx == -1 || (dx == 0 && matches!(j, 0 | 7)) {
+                    for h in 1..=3 {
+                        w.set(
+                            x,
+                            y + h,
+                            z,
+                            if dx == -1 && matches!(j, 0 | 4 | 7) {
+                                "polished_blackstone"
+                            } else {
+                                "light_gray_stained_glass"
+                            },
+                        );
+                    }
+                } else if dx == 0 && (1..=3).contains(&j) {
+                    w.set(x, y + 1, z, "spruce_stairs[facing=west]");
+                }
+            }
+        }
+        w.inscription(
+            [
+                p.x as f64 + 2.025,
+                y as f64 + 4.48,
+                (p.z + start + 4) as f64,
+            ],
+            [-90., 0.],
+            [2.0, 2.0],
+            title,
+            "#FFF6DE",
+            false,
+        );
+        w.sign(
+            p.x,
+            y + 2,
+            p.z + start + 4,
+            "east",
+            ["Madison", "Campus", "Intercity", "Boarding"],
+            "birch",
+            "black",
+        );
+    }
+}
+
 // Metro's standard fleet, white with a diagonal blue band or blue brow.
 // https://www.cityofmadison.com/sites/default/files/metro/images/banners/contact-banner.jpg
-fn bus(w: &mut World, origin: Site, display: &str) -> bool {
+fn bus(w: &mut World, origin: Site, display: &str, coach: bool) -> bool {
     let band = origin.dir == 3;
     let yaw = (origin.dir as f32 - 1.) * std::f32::consts::FRAC_PI_2;
     for across in 1..=7 {
@@ -604,8 +729,16 @@ fn bus(w: &mut World, origin: Site, display: &str) -> bool {
                     }
                 }
             }
-            let white = "white_concrete";
-            let blue = "blue_concrete";
+            let white = if coach {
+                "light_gray_concrete"
+            } else {
+                "white_concrete"
+            };
+            let blue = if coach {
+                "black_concrete"
+            } else {
+                "blue_concrete"
+            };
             let dark = "black_concrete";
             let mut m = w.model(p.x, y + 1, p.z, yaw, 1.75);
             m.put(white, [-3.5, 0.82, -0.5], [11.94, 1.02, 2.16]);
@@ -616,7 +749,8 @@ fn bus(w: &mut World, origin: Site, display: &str) -> bool {
                 [-3.5, 2.81, -0.5],
                 [11.95, 0.36, 2.16],
             );
-            m.put("smooth_stone", [-5., 3.14, -0.5], [4.8, 0.3, 1.67]);
+            let roof = 2.81 + 0.36 / 2.;
+            m.put("smooth_stone", [-5., roof + 0.15, -0.5], [4.8, 0.3, 1.67]);
             m.put(dark, [2.49, 2.75, -0.5], [0.06, 0.46, 2.14]);
             for side in [-1., 1.] {
                 let edge = -0.5 + side * 1.07;
@@ -630,6 +764,20 @@ fn bus(w: &mut World, origin: Site, display: &str) -> bool {
                 }
                 for j in [-9.35, -7.45, -5.55, -3.5, -1.6, 0.3, 2.3] {
                     m.put(dark, [j, 1.99, edge], [0.12, 1.27, 0.045]);
+                }
+                if coach {
+                    m.put(
+                        "yellow_terracotta",
+                        [-3.5, 1.12, edge + side * 0.025],
+                        [11.87, 0.09, 0.04],
+                    );
+                    for j in [-6.1, -4.35, -2.6, -0.85] {
+                        m.put(
+                            "gray_concrete",
+                            [j, 0.68, edge + side * 0.025],
+                            [0.06, 0.72, 0.04],
+                        );
+                    }
                 }
                 if band {
                     m.angled(
@@ -652,6 +800,9 @@ fn bus(w: &mut World, origin: Site, display: &str) -> bool {
                 );
             }
             for door in [-4.1, 1.24] {
+                if coach && door < 0. {
+                    continue;
+                }
                 m.put(dark, [door, 1.42, 0.61], [1.16, 2.32, 0.09]);
                 for i in [-0.26, 0.26] {
                     m.put("gray_concrete", [door + i, 1.63, 0.67], [0.42, 1.66, 0.04]);

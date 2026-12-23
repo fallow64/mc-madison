@@ -170,7 +170,7 @@ fn street(name: &str) -> String {
         .join(" ")
         .to_lowercase()
 }
-fn polygons(layer: &str, mut draw: impl FnMut(&Value, &[usize])) {
+pub(super) fn polygons(layer: &str, mut draw: impl FnMut(&Value, &[usize])) {
     let mut cells = Vec::new();
     let mut cuts = Vec::new();
     let west = (layer == "parcels").then_some("parcelsW");

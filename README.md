@@ -24,13 +24,13 @@ Join `madison.fallow.dev` in Minecraft Java 26.1–26.4.1. Version 26.3 is recom
 
 ## Installation
 
-[Build the world from source](#build-from-source), then move the generated `Minecraft Madison/` folder into `saves/`.
+Extract the world ZIP or [build the world from source](#build-from-source). Move the entire `Minecraft Madison/` folder into `saves/` so the path is `saves/Minecraft Madison/level.dat`.
 
-Open **Minecraft Madison** in Singleplayer.
+Open **Minecraft Madison** in Singleplayer with Java Edition 26.3. Keep the bundled data pack enabled. Select slot 9 and right-click to open **Madison Teleports**.
 
 ### Hosting a server
 
-The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas.
+The same source build works in singleplayer and on a server. Keep the bundled data pack and the `madison/` folder together. On Paper, the optional [Madison plugin](plugin/README.md) adds a scrolling atlas and personal time controls. Each visit starts at blue hour. Use the book or `/playertime sunset` to change your view.
 
 Stop the Java 26.3 server. Copy the entire world folder beside `server.properties` so the path is `Minecraft Madison/level.dat`. Keep the existing server world backed up. Set these properties and restart.
 
@@ -58,12 +58,14 @@ Run from the repo root. Inputs are cached in `data/`. Use a new output directory
 
 ## Tests
 
-Run `cargo test --locked` without downloading map data. After fetching the data, run the three geographic checks and audit the generated save before opening it in Minecraft.
+Run `cargo test --locked` without downloading map data. After fetching the data, run the data-dependent checks and audit the generated save before opening it in Minecraft.
 
 ```sh
-cargo test --release --locked -- --ignored
+cargo test --release --locked -- --ignored --test-threads=1
 cargo run --release --locked --bin audit -- "Minecraft Madison" 30 --walks
 ```
+
+To build a release after fetching the data, run `bash scripts/release.sh` with Java 25, zip and unzip installed. It tests the extracted world and builds the matching Paper plugin in `dist/release/`.
 
 ## Data and license
 
